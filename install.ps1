@@ -65,10 +65,18 @@ Unblock-File $exe
 Set-UserPath { param($parts) if ($parts -contains $dir) { $parts } else { @($parts) + $dir } }
 if (($env:Path -split ';') -notcontains $dir) { $env:Path += ";$dir" }
 
+# The window is a download of its own. Without it everything still works in the terminal.
+$window = "$dir\window\claude-switcher-window.exe"
+if (-not $Binary) {
+    & $exe window --install | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Host '  The window could not be downloaded. Get it later with: claude-switcher window' -ForegroundColor Yellow }
+}
+$opens = if (Test-Path $window) { $window } else { $exe }
+
 if (-not $NoShortcut) {
     $shell = New-Object -ComObject WScript.Shell
     $link = $shell.CreateShortcut($shortcut)
-    $link.TargetPath = $exe
+    $link.TargetPath = $opens
     $link.WorkingDirectory = $env:USERPROFILE
     $link.Description = 'Switch Claude Desktop accounts and manage your Claude Code chats'
     $link.Save()
@@ -77,6 +85,6 @@ if (-not $NoShortcut) {
 $installed = & $exe version --short
 Write-Host ''
 Write-Host "  Claude Switcher $installed installed" -ForegroundColor Green
-Write-Host '  Open a new terminal and run:  claude-switcher' -ForegroundColor White
-if (-not $NoShortcut) { Write-Host '  Or open "Claude Switcher" from the Start menu.' -ForegroundColor DarkGray }
+if (-not $NoShortcut) { Write-Host '  Open "Claude Switcher" from the Start menu.' -ForegroundColor White }
+Write-Host '  Or open a new terminal and run:  claude-switcher' -ForegroundColor DarkGray
 Write-Host ''

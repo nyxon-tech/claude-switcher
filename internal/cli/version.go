@@ -28,6 +28,7 @@ func (a *app) moreCommands() []*cobra.Command {
 		a.configCommand(),
 		version,
 		a.command("update", "update", "more", nargs(0, 0), a.update),
+		a.windowCommand(),
 		a.repairCommand(),
 	}
 }
@@ -120,6 +121,11 @@ func (a *app) update(cmd *cobra.Command, _ []string) error {
 	})
 	if err != nil {
 		return err
+	}
+	if w, ok := update.FindWindow(); ok && w.Version() != "" {
+		if err := a.getWindow(ctx, w, latest); err != nil {
+			return err
+		}
 	}
 	return a.result(map[string]any{"current": current, "latest": latest, "updated": true}, "cli.update.done", "version", latest)
 }

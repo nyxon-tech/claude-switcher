@@ -36,6 +36,9 @@ archives:
 
 checksum:
   name_template: checksums.txt
+  # The window, built on Windows and on a Mac by .github/workflows/window.yml
+  extra_files:
+    - glob: ./window/dist/claude-switcher-window_*
 
 nfpms:
   - package_name: claude-switcher
@@ -111,6 +114,7 @@ release:
   extra_files:
     - glob: ./install.sh
     - glob: ./install.ps1
+    - glob: ./window/dist/claude-switcher-window_*
   footer: |
     **Install**
     - Windows: `irm https://raw.githubusercontent.com/nyxon-tech/claude-switcher/main/install.ps1 | iex`

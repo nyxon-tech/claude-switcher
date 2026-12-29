@@ -74,10 +74,13 @@ struct Usage {
 /// Where the program lies and what every call starts it with.
 struct Engine { program: str, rest: Vec<str> }
 
-/// The program is shipped beside the window. A copy started by hand finds it on the PATH.
+/// The program lies beside the window on a Mac, and in the folder above it where the installer
+/// for Windows puts it. Installed any other way, it is on the PATH.
 fn Engine.find() -> Engine needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
-    let name = if std.os.target() is .Windows { "claude-switcher.exe" } else { "claude-switcher" }
-    let beside = "${home()}${name}"
+    let program = if std.os.target() is .Windows { "claude-switcher.exe" } else { "claude-switcher" }
+    for near in ["${home()}${program}", "${home()}../${program}"] {
+        if std.sys.Fs.exists(near) catch { std.sys.IoError { .. } => false } { program = near.clone(); break }
+    }
     // The folders a trial runs on, given to the window as they are given to the program.
     let rest: Vec<str> = []
     let args = std.os.args()
@@ -86,7 +89,7 @@ fn Engine.find() -> Engine needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
             if i + 1 < args.len() { rest.push(args[i].clone()); rest.push(args[i + 1].clone()) }
         }
     }
-    Engine { program: if (std.sys.Fs.exists(beside) catch { std.sys.IoError { .. } => false }) { beside } else { name.clone() }, rest }
+    Engine { program, rest }
 }
 
 /// The folder the window runs from, with its separator.

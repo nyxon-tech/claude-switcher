@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path"
@@ -76,37 +77,46 @@ func Asset(goos, goarch string) string {
 	return fmt.Sprintf("claude-switcher_%s_%s.%s", goos, goarch, ext)
 }
 
-// Install replaces the executable exe with the latest release, after checking the download
-// against the release's checksums.txt.
+// Install replaces the executable exe with the latest release.
 func Install(ctx context.Context, client *http.Client, exe string) error {
 	version, err := Latest(ctx, client)
 	if err != nil {
 		return err
 	}
-	// Both files come from one tag: with "latest", a release published between the two downloads
-	// would pair one version's checksums with another's archive.
-	base := Releases + "/download/v" + version + "/"
 	asset := Asset(runtime.GOOS, runtime.GOARCH)
-	sums, err := get(ctx, client, base+"checksums.txt")
+	files, err := fetch(ctx, client, version, asset)
 	if err != nil {
 		return err
+	}
+	for name, bin := range files {
+		if b := path.Base(name); b == "claude-switcher" || b == "claude-switcher.exe" {
+			return replace(exe, bin)
+		}
+	}
+	return errors.New("no executable in " + asset)
+}
+
+// fetch downloads an archive of release version, checks it against the release's checksums.txt
+// and returns the files in it by name. Both downloads name the version: with "latest", a release
+// published between the two would pair one version's checksums with another's archive.
+func fetch(ctx context.Context, client *http.Client, version, asset string) (map[string][]byte, error) {
+	base := Releases + "/download/v" + version + "/"
+	sums, err := get(ctx, client, base+"checksums.txt")
+	if err != nil {
+		return nil, err
 	}
 	want, err := checksum(sums, asset)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	archive, err := get(ctx, client, base+asset)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if got := sha256.Sum256(archive); hex.EncodeToString(got[:]) != want {
-		return fmt.Errorf("%s does not match checksums.txt", asset)
+		return nil, fmt.Errorf("%s does not match checksums.txt", asset)
 	}
-	bin, err := extract(archive, asset)
-	if err != nil {
-		return err
-	}
-	return replace(exe, bin)
+	return unpack(archive, asset)
 }
 
 // Cleanup deletes the executable an update on Windows had to leave behind.
@@ -139,54 +149,61 @@ func checksum(sums []byte, name string) (string, error) {
 	return "", fmt.Errorf("%s is not in checksums.txt", name)
 }
 
-// extract takes the executable out of a release archive.
-func extract(archive []byte, asset string) ([]byte, error) {
-	name := "claude-switcher"
+// unpack returns the files of a release archive by name.
+func unpack(archive []byte, asset string) (map[string][]byte, error) {
+	files := map[string][]byte{}
 	if strings.HasSuffix(asset, ".zip") {
 		zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
 		if err != nil {
 			return nil, err
 		}
 		for _, f := range zr.File {
-			if path.Base(f.Name) == name+".exe" {
-				rc, err := f.Open()
-				if err != nil {
-					return nil, err
-				}
-				defer rc.Close()
-				return io.ReadAll(rc)
+			if !f.Mode().IsRegular() {
+				continue
+			}
+			rc, err := f.Open()
+			if err != nil {
+				return nil, err
+			}
+			files[f.Name], err = io.ReadAll(rc)
+			rc.Close()
+			if err != nil {
+				return nil, err
 			}
 		}
-		return nil, errors.New("no executable in " + asset)
+		return files, nil
 	}
 	gz, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
 		return nil, err
 	}
-	tr := tar.NewReader(gz)
-	for {
+	for tr := tar.NewReader(gz); ; {
 		h, err := tr.Next()
 		if err == io.EOF {
-			return nil, errors.New("no executable in " + asset)
+			return files, nil
 		}
 		if err != nil {
 			return nil, err
 		}
-		if h.Typeflag == tar.TypeReg && path.Base(h.Name) == name {
-			return io.ReadAll(tr)
+		if h.Typeflag != tar.TypeReg {
+			continue
+		}
+		if files[h.Name], err = io.ReadAll(tr); err != nil {
+			return nil, err
 		}
 	}
 }
 
-// replace swaps exe for bin. A running executable cannot be overwritten on Windows but it can be
-// renamed, so the old one moves aside to exe.old and Cleanup deletes it at the next start.
+// replace swaps exe for bin, or puts it there. A running executable cannot be overwritten on
+// Windows but it can be renamed, so the old one moves aside to exe.old and Cleanup deletes it at
+// the next start.
 func replace(exe string, bin []byte) error {
 	next, old := exe+".new", exe+".old"
 	if err := os.WriteFile(next, bin, 0o755); err != nil {
 		return err
 	}
 	_ = os.Remove(old)
-	if err := os.Rename(exe, old); err != nil {
+	if err := os.Rename(exe, old); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		os.Remove(next)
 		return err
 	}

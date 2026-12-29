@@ -202,6 +202,61 @@ func TestInstall(t *testing.T) {
 	}
 }
 
+func TestWindow(t *testing.T) {
+	mac, ok := windowFor("darwin", "arm64", "/Users/a", "")
+	if !ok || filepath.ToSlash(mac.App()) != "/Users/a/Applications/Claude Switcher.app" {
+		t.Errorf("on a Mac: %+v, %v", mac, ok)
+	}
+	if _, ok := windowFor("darwin", "amd64", "/Users/a", ""); ok {
+		t.Error("there is no window for Macs with Intel")
+	}
+	win, ok := windowFor("windows", "arm64", "", t.TempDir())
+	if !ok || win.App() != "" || win.Version() != "" {
+		t.Fatalf("on Windows: %+v, %v, version %q", win, ok, win.Version())
+	}
+
+	serve := func(files map[string]string) {
+		var buf bytes.Buffer
+		zw := zip.NewWriter(&buf)
+		for name, data := range files {
+			w, _ := zw.Create(name)
+			w.Write([]byte(data))
+		}
+		zw.Close()
+		sum := sha256.Sum256(buf.Bytes())
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/checksums.txt") {
+				w.Write([]byte(hex.EncodeToString(sum[:]) + "  " + win.asset + "\n"))
+				return
+			}
+			w.Write(buf.Bytes())
+		}))
+		t.Cleanup(srv.Close)
+		old := Releases
+		Releases = srv.URL
+		t.Cleanup(func() { Releases = old })
+	}
+	install := func(version string) error {
+		return win.Install(context.Background(), http.DefaultClient, version, "claude-switcher")
+	}
+	for _, v := range []string{"4.0.0", "4.0.1"} { // over nothing, then over itself
+		serve(map[string]string{"claude-switcher-window.exe": "window " + v, "fonts/Inter-Regular.otf": "font"})
+		if err := install(v); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := os.ReadFile(win.Exe); string(got) != "window "+v || win.Version() != v {
+			t.Errorf("installed %q of version %q, want %s", got, win.Version(), v)
+		}
+	}
+	if left, _ := filepath.Glob(filepath.Join(win.dir, "*.old")); len(left) > 0 {
+		t.Errorf("old files stay behind: %v", left)
+	}
+	serve(map[string]string{"../../evil.exe": "x"})
+	if err := install("4.0.2"); err == nil || win.Version() != "4.0.1" {
+		t.Errorf("a file outside the folder must be refused, got %v and version %q", err, win.Version())
+	}
+}
+
 func TestInstallRefusesABadChecksum(t *testing.T) {
 	fakeGitHub(t, "v3.1.0", releaseArchive(t, []byte("tampered")), strings.Repeat("0", 64))
 	exe := filepath.Join(t.TempDir(), "claude-switcher.exe")
