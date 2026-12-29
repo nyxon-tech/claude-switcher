@@ -31,6 +31,10 @@ test "the snapshot lands on the account in use" {
     assert s.loaded && s.now.problem == "" && s.shown == 1 && !s.at_work()
     assert s.now.accounts[0].now == -1.0 // never seen
     assert s.undoable() is .Some(1)
+    assert !s.limitless()
+    s.now.accounts[1].now = -1.0
+    s.now.accounts[1].week = -1.0
+    assert s.limitless()
 }
 
 test "a switch waits while Claude is open, and can be taken back" {

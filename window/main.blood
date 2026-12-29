@@ -51,7 +51,8 @@ fn toast(s: State, k: Look, mut v: ui.View<Msg>) {
     let fill = rgb(if k.light { 0x1c1c22 } else { 0xf4f4f8 }, 1.0)
     let ink = rgb(if k.light { 0xffffff } else { 0x10121c }, 1.0)
     let st = v.style(ui.Style { radius: 19.0, bg: .Some(fill), opacity: ui.clamp01(up), pad: ui.Insets { left: 16.0, top: tall, right: if undo { 8.0 } else { 18.0 }, bottom: tall }, shadow_blur: 28.0, shadow_dy: 10.0, shadow_alpha: 0.35 })
-    v.col("toast", ui.Box { w: .Fixed((k.w + w) * 0.5), style: at(mut v, (k.w - w) * 0.5, -40.0 + (54.0 + k.dy) * up) }) { mut v =>
+    // At the bottom, where it covers no button. As tall as the text needs, so it is held from below.
+    v.col("toast", ui.Box { w: .Fixed((k.w + w) * 0.5), h: .Fixed(k.dy + k.h - 14.0 + 70.0 * (1.0 - up)), justify: .End, style: at(mut v, (k.w - w) * 0.5, 0.0) }) { mut v =>
         v.row("t", ui.Box { w: .Fixed(w), style: st, align: .Center, gap: 10.0 }) { mut v =>
             v.on_click(.Quiet)
             v.stack("mark", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0) }) { mut v =>

@@ -103,6 +103,12 @@ fn State.current(s: State) -> u64 {
 fn State.dark(s: State) -> bool { s.now.look == "dark" || (s.now.look == "auto" && s.now.dark) }
 fn State.glass(s: State) -> bool { s.now.theme != "cards" }
 
+/// Nobody has told how much is left of any account: the button inside Claude does, and is not there yet.
+fn State.limitless(s: State) -> bool {
+    for a in s.now.accounts { if a.now >= 0.0 || a.week >= 0.0 { return false } }
+    true
+}
+
 /// What an account is called. One nobody named yet has only a place in the stack.
 fn State.called(s: State, i: u64) -> str { if s.now.accounts[i].name == "" { "New account" } else { s.now.accounts[i].name.clone() } }
 

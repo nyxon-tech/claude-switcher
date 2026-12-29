@@ -126,7 +126,8 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
     let both = now >= 0.0 && week >= 0.0
     let first = if now >= 0.0 { now } else { week }
     let small = if both { least(now, week) } else { first }
-    let gauges: f32 = if both { 176.0 } else if seen { 100.0 } else { 24.0 }
+    let hint = !seen && i == s.shown && s.limitless()
+    let gauges: f32 = if both { 176.0 } else if seen { 100.0 } else if hint { 132.0 } else { 24.0 }
 
     let whole = s.called(i)
     let wide = v.measure_text(drawn(whole), font(32.0, DISPLAY))
@@ -136,7 +137,8 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
     let name = fit(mut v, whole, font(32.0, DISPLAY), if p > 0.5 { room / full } else { (k.col - beside) / 0.53 })
     let scale = mix(0.53, full, p)
     let named = v.style(ui.Style { color: .Some(ink), font: font(32.0, DISPLAY), text_trim: .Cap, scale: most(scale, 0.1), anchor_x: 0.0, anchor_y: 0.0 })
-    let high = mix(st.strip * 0.5 - 10.3, h - 75.5, near)
+    let short = (1.0 - full) * 23.3 * near // a long name is written smaller, and stays close to the line below it
+    let high = mix(st.strip * 0.5 - 10.3, h - 75.5, near) + short
     v.col("name", ui.Box { style: at(mut v, mix(22.0, 24.0, near), high) }) { mut v =>
         v.text("n", name, named)
         if name != whole { v.describe_label(whole) }
@@ -164,7 +166,7 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
     if open > 0.0 {
         v.stack("open", ui.Box { h: .Fixed(h), style: v.style(ui.Style { opacity: open }) }) { mut v =>
             v.col("state", ui.Box { style: at(mut v, 24.0, 20.0) }) { mut v => state(s, i, ink, mut v) }
-            v.col("note", ui.Box { style: at(mut v, 24.0, high + 34.7) }) { mut v => line(mut v, "n", a.note, pale, 13.0, TEXT_MEDIUM, room) }
+            v.col("note", ui.Box { style: at(mut v, 24.0, high - short + 38.4) }) { mut v => line(mut v, "n", a.note, pale, 13.0, TEXT_MEDIUM, room) }
             if seen { under(mut v, "a", if now >= 0.0 { "Now" } else { "This week" }, x, mid, ink) }
             if both {
                 v.col("week", ui.Box { style: at(mut v, x + 43.0, mid - 33.0) }) { mut v =>
@@ -174,6 +176,7 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
             }
         }
         if i == s.shown { corner(s, i, k, ink, soften(p * 4.0 - 3.0), mut v) }
+        if hint { show_limits(k, h, ink, open, mut v) }
     }
 }
 
@@ -208,6 +211,17 @@ fn corner(s: State, i: u64, k: Look, ink: ui.Color, open: f32, mut v: ui.View<Ms
                 v.describe_click_label("More about ${s.called(i)}")
                 icon(mut v, .More, 34.0, ink)
             }
+        }
+    }
+}
+
+/// Where the rings will be: the way to what fills them.
+fn show_limits(k: Look, h: f32, ink: ui.Color, open: f32, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style { corners: .Capsule, opacity: open, bg: .Some(ink.with_alpha(0.16)), hover_bg: .Some(ink.with_alpha(0.26)), pressed_bg: .Some(ink.with_alpha(0.36)) })
+    v.col("limits", ui.Box { style: at(mut v, k.col - 124.0, h - 56.0) }) { mut v =>
+        v.row("b", ui.Box { w: .Fixed(104.0), h: .Fixed(36.0), style: st, align: .Center, justify: .Center }) { mut v =>
+            v.on_click(.Go(.Settings))
+            v.text("t", "Show limits", words(mut v, ink, 13.0, TEXT_SEMI))
         }
     }
 }

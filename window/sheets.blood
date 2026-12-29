@@ -19,6 +19,8 @@ fn sheets(s: State, k: Look, mut v: ui.View<Msg>) {
             if s.sheet != .None { v.on_click(.Back); v.describe_click_label("Close") }
         }
         pane(mut v, "sheet", Look { dy: 0.0, ..k }, Place { x: k.left, y: k.dy + k.h - SIDE - h + (1.0 - up) * (h + SIDE + 40.0), w: k.col, h, r: 30.0 }, .Sheet) { mut v =>
+            // Takes the presses that hit nothing on the sheet, which would fall through and close it.
+            v.stack("floor", ui.Box { w: .Fixed(k.col), h: .Fixed(h) }) { mut v => v.on_click(.Tick); v.describe_traversal(-1); v.decorative() }
             v.col("in", ui.Box { h: .Fill }) { mut v =>
                 match what {
                     .Account { at } => about_account(s, at, k, mut v)

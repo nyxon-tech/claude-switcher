@@ -20,7 +20,9 @@ for theme in glass cards; do
     "./claude-switcher$exe" $on config set window-theme $theme >/dev/null
     "./claude-switcher$exe" $on config set window-look $look >/dev/null
     for show in accounts chats usage activity settings add account chat tidy search; do
-      "./switcher$exe" --headless-render "pictures/$theme-$look-$show.png" --frames 60 $on --show $show >/dev/null
+      page=
+      [ $show != chat ] || page="--show chats" # the page a chat opens from
+      "./switcher$exe" --headless-render "pictures/$theme-$look-$show.png" --frames 60 $on $page --show $show >/dev/null
     done
   done
 done

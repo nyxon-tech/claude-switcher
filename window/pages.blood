@@ -131,7 +131,7 @@ fn settings(s: State, k: Look, mut v: ui.View<Msg>) {
             v.col("seg", ui.Box { pad: ui.Insets.xy(18.0, 4.0) }) { mut v => segments(s, k, mut v) }
             caption(mut v, "mod", "Button inside Claude", k)
             v.col("m", ui.Box { gap: 12.0, pad: ui.Insets { left: 18.0, top: 0.0, right: 18.0, bottom: 14.0 } }) { mut v =>
-                v.text("t", "Switch accounts from Claude’s own window. Copy the line, paste it into Claude Code and press Enter.", words(mut v, k.ink, 14.0, TEXT))
+                v.text("t", "Switch from Claude’s own window, and see every account’s limits here. Copy the line, paste it into Claude Code and press Enter.", words(mut v, k.ink, 14.0, TEXT))
                 button(mut v, "copy", "Copy the line", .Plain, true, k, .Mod)
             }
             hair(mut v, "h", k)
