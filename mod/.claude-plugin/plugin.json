@@ -1,0 +1,11 @@
+{
+  "name": "switch-account",
+  "displayName": "Switch Account",
+  "version": "4.0.0",
+  "description": "Switch Claude Desktop accounts from above the prompt and see what is left of every account's limits. Needs claude-switcher on this computer.",
+  "author": { "name": "NYXON", "url": "https://github.com/nyxon-tech" },
+  "license": "MIT",
+  "homepage": "https://github.com/nyxon-tech/claude-switcher",
+  "repository": "https://github.com/nyxon-tech/claude-switcher",
+  "network": { "hosts": [] }
+}

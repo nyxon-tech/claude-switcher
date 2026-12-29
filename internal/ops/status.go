@@ -35,16 +35,24 @@ type Profile struct {
 }
 
 // Left says how much of an account's limits is left, such as "18% now · 54% this week", and the
-// least of them in percent. The text is empty when nothing is known.
-func Left(limits []store.Limit) (text string, least float64) {
+// least of them in percent. An account that is out says until when instead: "used up until 16:05".
+// The text is empty when nothing is known.
+func Left(limits []store.Limit, now time.Time) (text string, least float64) {
 	least = 100
 	var parts []string
+	var back time.Time
 	for _, l := range limits {
 		if l.Kind != "five_hour" && l.Kind != "seven_day" {
 			continue // a spend limit only some accounts have; the two everybody meets are enough here
 		}
 		least = min(least, l.Left())
+		if l.Left() < 1 && l.Resets.After(back) {
+			back = l.Resets // of two that are used up, the later one decides
+		}
 		parts = append(parts, i18n.T("ops.left."+l.Kind, "n", int(math.Round(l.Left()))))
+	}
+	if !back.IsZero() {
+		return i18n.T("ops.left.until", "time", i18n.Clock(back.Local(), now)), least
 	}
 	return strings.Join(parts, " · "), least
 }

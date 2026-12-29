@@ -79,7 +79,7 @@ func TestListJSON(t *testing.T) {
 	}
 	profiles := v["profiles"].([]any)
 	first := profiles[0].(map[string]any)
-	if len(profiles) != 2 || !slices.Equal(keys(first), []string{"account", "chats", "current", "limits", "name", "notSavedYet", "saved", "signedIn"}) {
+	if len(profiles) != 2 || !slices.Equal(keys(first), []string{"account", "chats", "current", "left", "limits", "name", "notSavedYet", "saved", "signedIn"}) {
 		t.Fatalf("profiles = %v", profiles)
 	}
 	lists := v["lists"].([]any)

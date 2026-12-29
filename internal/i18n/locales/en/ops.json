@@ -20,6 +20,7 @@
 	"ops.err.busy": "Another Claude Switcher is changing something. Wait for it to finish, then try again.",
 	"ops.left.five_hour": "{n}% now",
 	"ops.left.seven_day": "{n}% this week",
+	"ops.left.until": "used up until {time}",
 	"ops.err.bad-format": "Cannot export as “{format}”. Use md or html.",
 	"ops.list.account": "account {id}",
 	"ops.list.org": "{label} · org {id}",

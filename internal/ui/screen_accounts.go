@@ -479,7 +479,7 @@ func profileCard(c *Ctx, p ops.Profile, focused bool, width int) string {
 		saved = st.Muted.Render(l.Fit(i18n.T("ui.accounts.saved", "ago", i18n.Ago(p.Saved.Local(), c.Now())), inner))
 	}
 	last := saved
-	if text, least := ops.Left(p.Limits); text != "" && !p.Saved.IsZero() {
+	if text, least := ops.Left(p.Limits, c.Now()); text != "" && !p.Saved.IsZero() {
 		style := st.Muted
 		switch {
 		case least < 10:

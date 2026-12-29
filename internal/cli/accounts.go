@@ -49,6 +49,7 @@ type profileJSON struct {
 	NotSaved bool          `json:"notSavedYet"` // in use, saved at the next switch (see add)
 	Chats    int           `json:"chats"`
 	Limits   []store.Limit `json:"limits"` // empty until the mod has seen the account in use
+	Left     string        `json:"left"`   // the limits in words, such as "18% now · 54% this week"
 }
 
 type listJSON struct {
@@ -77,9 +78,11 @@ func (a *app) list(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 	profiles := make([]profileJSON, 0, len(st.Profiles)+1)
+	now := time.Now()
 	for _, p := range st.Profiles {
+		left, _ := ops.Left(p.Limits, now)
 		profiles = append(profiles, profileJSON{Name: p.Name, Account: p.Account, Saved: p.Saved,
-			Current: p.Current, SignedIn: p.SignedIn, Chats: p.Chats, Limits: append([]store.Limit{}, p.Limits...)})
+			Current: p.Current, SignedIn: p.SignedIn, Chats: p.Chats, Limits: append([]store.Limit{}, p.Limits...), Left: left})
 	}
 	if _, saved := env.Vault.Find(st.Current); st.Current != "" && !saved {
 		profiles = append(profiles, profileJSON{Name: st.Current, Current: true, NotSaved: true, Limits: []store.Limit{}})
@@ -129,8 +132,7 @@ func (a *app) printProfiles(profiles []profileJSON) {
 		}
 		rows[i] = []string{"", a.txt(strings.Join(status, " · ")), a.txt(i18n.N(int64(p.Chats))), a.txt(saved)}
 		if known {
-			left, _ := ops.Left(p.Limits)
-			rows[i] = append(rows[i], a.txt(left))
+			rows[i] = append(rows[i], a.txt(p.Left))
 		}
 	}
 	headers := []string{i18n.T("cli.list.profile"), i18n.T("cli.list.status"), i18n.T("cli.list.chats"), i18n.T("cli.list.saved")}
