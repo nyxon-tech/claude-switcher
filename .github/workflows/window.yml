@@ -1,0 +1,49 @@
+name: window
+on:
+  push:
+    paths: ["window/**", ".github/workflows/window.yml"]
+  pull_request:
+    paths: ["window/**", ".github/workflows/window.yml"]
+permissions:
+  contents: read
+env:
+  BLOOD: 0.0.26
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            archive: windows-x86_64.zip
+            sha256: 99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb
+          - os: macos-latest
+            archive: macos-arm64.tar.gz
+            sha256: d057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: window
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Blood
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo blood.archive "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-${{ matrix.archive }}"
+          echo "${{ matrix.sha256 }}  blood.archive" | (sha256sum -c - || shasum -a 256 -c -)
+          mkdir blood
+          case "${{ matrix.archive }}" in
+            *.zip) 7z x -oblood blood.archive >/dev/null ;;
+            *) tar -xzf blood.archive -C blood ;;
+          esac
+          find blood -maxdepth 3 | head -30
+          dirname "$(find "$PWD/blood" -name 'blood' -type f -o -name 'blood.exe' -type f | head -1)" >> "$GITHUB_PATH"
+      - run: blood --version
+      - run: blood build switcher.main -o switcher
+      - run: ./switcher --headless-render window.png --frames 60
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: window-${{ matrix.os }}
+          path: window/window.png

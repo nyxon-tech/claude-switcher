@@ -7,3 +7,6 @@
 /completions/
 /manpages/
 *.exe
+/window/switcher
+/window/*.png
+/window/.blood/
