@@ -43,7 +43,7 @@
 	"ui.switch.title": "Switching to {name}",
 	"ui.switch.done": "Switched to {name}",
 	"ui.step.wait": "Waiting for Claude Desktop to close",
-	"ui.step.tray": "Quit it from the tray icon: right-click the Claude icon, then Quit.",
+	"ui.step.tray": "It did not quit. Quit it from the tray icon: right-click the Claude icon, then Quit.",
 	"ui.step.saved": "Saved {name}",
 	"ui.step.restored": "Restored {name}",
 	"ui.step.signed_out": "Signed Claude Desktop out",

@@ -40,9 +40,8 @@ func (a *app) write(ctx context.Context, env *ops.Env, launch bool, change func(
 	return err
 }
 
-// closeDesktop gets Desktop closed: --force-quit ends it, macOS and Linux are asked to quit,
-// and on Windows the user quits it from the tray while a spinner waits. Ctrl+C gives up with
-// nothing changed.
+// closeDesktop gets Desktop closed: it is asked to quit, or ended with --force-quit. When it does
+// not go by itself, the user quits it while a spinner waits. Ctrl+C gives up with nothing changed.
 func (a *app) closeDesktop(ctx context.Context, env *ops.Env) error {
 	if !a.ttyIn {
 		var cancel context.CancelFunc
@@ -55,13 +54,12 @@ func (a *app) closeDesktop(ctx context.Context, env *ops.Env) error {
 			return err
 		}
 	} else {
+		a.note(a.err, i18n.T("cli.desktop.quitting"))
 		switch err := env.Desktop.Quit(); {
 		case errors.Is(err, platform.ErrManualQuit):
 			a.warn(a.err, i18n.T("cli.desktop.quit-tray"))
 		case err != nil:
 			a.warn(a.err, i18n.T("cli.desktop.quit-yourself"))
-		default:
-			a.note(a.err, i18n.T("cli.desktop.quitting"))
 		}
 		a.note(a.err, i18n.T("cli.desktop.wait-hint"))
 	}

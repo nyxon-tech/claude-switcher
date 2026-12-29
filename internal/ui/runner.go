@@ -34,13 +34,13 @@ const (
 // runner shows a change's steps with a spinner. It first tries the ops call: ops refuses
 // before writing anything while Desktop runs, and every other refusal (a bad name, another
 // account) comes back before the user is asked to quit Desktop. On desktop-running it asks
-// Desktop to quit (Windows: the user quits from the tray), waits with ops.WaitClosed, and tries
+// Desktop to quit (the user does it when Desktop will not), waits with ops.WaitClosed, and tries
 // again. Then it reopens Desktop when the change or the earlier state calls for it.
 type runner struct {
 	ch       change
 	phase    phase
 	waited   bool // Desktop was open, so it was closed for the change
-	manual   bool // Desktop can only be quit by hand (its tray icon)
+	manual   bool // Desktop did not quit when asked: the user has to, from its tray icon
 	cancel   context.CancelFunc
 	spin     spinner.Model
 	ran      bool // the ops call succeeded

@@ -29,9 +29,6 @@ func desktopProcesses(in Install) ([]Proc, error) {
 	return ps, nil
 }
 
-// Quit cannot be done from outside: closing the window leaves Desktop running in the tray.
-func (desktop) Quit() error { return ErrManualQuit }
-
 func (d desktop) ForceQuit() error {
 	all, err := processes()
 	if err != nil {
