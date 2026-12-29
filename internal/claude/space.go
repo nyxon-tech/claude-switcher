@@ -129,23 +129,3 @@ func LiveAccount(dataDir string) string {
 	}
 	return cfg.LastKnownAccountUUID
 }
-
-// WriteFileAtomic writes data to a temp file next to path and renames it over path, so Desktop
-// never sees a half-written card.
-func WriteFileAtomic(path string, data []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Rename(f.Name(), path)
-	}
-	if err != nil {
-		os.Remove(f.Name())
-	}
-	return err
-}

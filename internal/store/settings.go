@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
 )
 
 // Settings are the user's choices, kept in settings.json in the vault.
@@ -56,10 +58,7 @@ func (v Vault) SaveSettings(s Settings) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(v.Dir, 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(v.settingsPath(), data, 0o600)
+	return files.Write(v.settingsPath(), data)
 }
 
 func (v Vault) settingsPath() string { return filepath.Join(v.Dir, "settings.json") }

@@ -13,6 +13,11 @@ func (e *Env) History() ([]store.Journal, error) { return e.Vault.Journals() }
 
 // Undo reverses the newest change that is not undone yet and returns it.
 func (e *Env) Undo() (store.Journal, error) {
+	unlock, err := e.lock()
+	if err != nil {
+		return store.Journal{}, err
+	}
+	defer unlock()
 	js, err := e.Vault.Journals()
 	if err != nil {
 		return store.Journal{}, err

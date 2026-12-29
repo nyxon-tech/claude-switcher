@@ -128,21 +128,6 @@ func TestNewCardModelAndTitleFallbacks(t *testing.T) {
 	}
 }
 
-func TestWriteFileAtomic(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "local_x.json")
-	for _, text := range []string{"first", "second"} {
-		if err := WriteFileAtomic(path, []byte(text)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	data, _ := os.ReadFile(path)
-	entries, _ := os.ReadDir(dir)
-	if string(data) != "second" || len(entries) != 1 {
-		t.Fatalf("content %q, %d files", data, len(entries))
-	}
-}
-
 func put(t *testing.T, path, text string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {

@@ -12,6 +12,11 @@ import (
 // A profile of that name saved from another account is only replaced when replace is set;
 // otherwise Save refuses with other-account, so the caller can ask first.
 func (e *Env) Save(name string, replace bool) error {
+	unlock, err := e.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if !store.ValidName(name) {
 		return errf(BadName, "name", name)
 	}
@@ -37,6 +42,11 @@ func (e *Env) Save(name string, replace bool) error {
 // can end a saved login. It saves the profile in use, clears the login so Desktop opens signed
 // out, and makes name the profile in use; the new login is saved at the next switch.
 func (e *Env) Add(name string) error {
+	unlock, err := e.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if !store.ValidName(name) {
 		return errf(BadName, "name", name)
 	}
@@ -64,6 +74,11 @@ func (e *Env) Add(name string) error {
 
 // Switch saves the login in use under the current profile and restores profile name's login.
 func (e *Env) Switch(name string) error {
+	unlock, err := e.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	target, ok := e.Vault.Find(name)
 	if !ok {
 		return errf(NoProfile, "name", name)
@@ -96,6 +111,11 @@ func (e *Env) Switch(name string) error {
 
 // Rename renames a saved login.
 func (e *Env) Rename(old, name string) error {
+	unlock, err := e.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	p, ok := e.Vault.Find(old)
 	if !ok {
 		return errf(NoProfile, "name", old)
@@ -111,6 +131,11 @@ func (e *Env) Rename(old, name string) error {
 
 // Remove forgets a saved login. Its chats stay in Desktop.
 func (e *Env) Remove(name string) error {
+	unlock, err := e.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	p, ok := e.Vault.Find(name)
 	if !ok {
 		return errf(NoProfile, "name", name)

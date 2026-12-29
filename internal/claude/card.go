@@ -1,5 +1,5 @@
 // Package claude reads Claude Desktop's Code-tab chat records ("cards") and chat lists
-// ("spaces"). It never writes on its own; ops writes through WriteFileAtomic while Desktop is
+// ("spaces"). It never writes on its own; ops writes them while Desktop is
 // closed.
 package claude
 
@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -64,6 +65,9 @@ func ParseCard(data []byte) (*Card, error) {
 	}
 	if _, err := dec.Token(); err != nil {
 		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, errors.New("something follows the chat record") // Marshal would drop it
 	}
 	return c, nil
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
 	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
 	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
 )
@@ -439,6 +440,11 @@ func freshSync(card *claude.Card, data []byte, s Step) ([]byte, Action, error) {
 // against the files as they are now, so a stale plan never writes over a newer card.
 func (e *Env) Apply(p Plan) (Result, error) {
 	var res Result
+	unlock, err := e.lock()
+	if err != nil {
+		return res, err
+	}
+	defer unlock()
 	if err := e.closed(); err != nil {
 		return res, err
 	}
@@ -562,7 +568,7 @@ func writeCard(j *store.Journal, target string, data []byte, a Action, res *Resu
 		return nil
 	}
 	if err == nil {
-		err = claude.WriteFileAtomic(target, data)
+		err = files.Write(target, data)
 	}
 	if err != nil {
 		return err

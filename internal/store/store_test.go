@@ -71,6 +71,8 @@ func TestValidName(t *testing.T) {
 		{"a:b", false},
 		{"‌لبه", false},
 		{"CON", false},
+		{"cache", false},
+		{"Cache", false},
 		{"nul", false},
 		{"Nul.work", false},
 		{"com1", false},
@@ -214,6 +216,34 @@ func TestLoginSaveClearRestore(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(v.Dir, "personal", "IndexedDB")); err == nil {
 		t.Error("a folder missing at the source should be removed from the profile")
+	}
+}
+
+// An item that cannot be read stops the change before anything moves.
+func TestUnreadableItemChangesNothing(t *testing.T) {
+	v, data := Vault{Dir: t.TempDir()}, t.TempDir()
+	fillLogin(t, data, "work")
+	must(t, v.SaveLogin("work", data, items))
+	saved := hash(t, filepath.Join(v.Dir, "work"))
+	fillLogin(t, data, "personal")
+	live := login(t, data)
+
+	bad := append([]string{"no\x00name"}, items...) // no system can open a name with a zero byte in it
+	if v.SaveLogin("work", data, bad) == nil || v.RestoreLogin("work", data, bad) == nil || ClearLogin(data, bad) == nil {
+		t.Fatal("the unreadable item should stop the change")
+	}
+	if login(t, data) != live || hash(t, filepath.Join(v.Dir, "work")) != saved {
+		t.Error("a failed change left something changed")
+	}
+	bad = append(items[:len(items):len(items)], "no\x00name") // now every item has moved before it fails
+	if ClearLogin(data, bad) == nil {
+		t.Fatal("the unreadable item should stop the change")
+	}
+	if login(t, data) != live {
+		t.Error("the items that had moved were not put back")
+	}
+	if left := append(Unfinished(v.Dir), Unfinished(data)...); len(left) > 0 {
+		t.Errorf("left behind: %v", left)
 	}
 }
 

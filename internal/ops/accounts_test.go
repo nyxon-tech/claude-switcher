@@ -158,3 +158,16 @@ func TestSwitchKeepsSavedLoginWhenSignedOut(t *testing.T) {
 		t.Error("switch should still restore personal")
 	}
 }
+
+// Two Claude Switchers at once would mix two logins: the second is told to wait.
+func TestOneChangeAtATime(t *testing.T) {
+	f := newFixture(t)
+	f.signIn(work, "work")
+	unlock, err := f.Vault.Lock()
+	must(t, err)
+	wantCode(t, f.Save("work", false), Busy)
+	_, err = f.Undo()
+	wantCode(t, err, Busy)
+	unlock()
+	must(t, f.Save("work", false))
+}

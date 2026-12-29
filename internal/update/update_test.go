@@ -30,10 +30,10 @@ func fakeGitHub(t *testing.T, tag string, archive []byte, sum string) *atomic.In
 		hits.Add(1)
 		http.Redirect(w, r, "/nyxon-tech/claude-switcher/releases/tag/"+tag, http.StatusFound)
 	})
-	mux.HandleFunc("/releases/latest/download/checksums.txt", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/releases/download/"+tag+"/checksums.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("0123  other.zip\n" + sum + "  " + asset + "\n"))
 	})
-	mux.HandleFunc("/releases/latest/download/"+asset, func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
+	mux.HandleFunc("/releases/download/"+tag+"/"+asset, func(w http.ResponseWriter, r *http.Request) { w.Write(archive) })
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	old := Releases

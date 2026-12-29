@@ -85,6 +85,7 @@ const (
 	AmbiguousChat  Code = "ambiguous-chat" // ref, n
 	NoHistory      Code = "no-history"     // the chat's transcript is gone
 	BadFormat      Code = "bad-format"     // format
+	Busy           Code = "busy"           // another Claude Switcher is changing something
 )
 
 // Error is a refusal the user can act on. Args are the name, value pairs its text needs.
@@ -113,6 +114,15 @@ func (e *Env) closed() error {
 		return errf(DesktopRunning)
 	}
 	return nil
+}
+
+// lock keeps any other Claude Switcher from changing something until unlock is called.
+func (e *Env) lock() (unlock func(), err error) {
+	unlock, err = e.Vault.Lock()
+	if errors.Is(err, store.ErrLocked) {
+		return nil, errf(Busy)
+	}
+	return unlock, err
 }
 
 // live is the account Desktop is signed into.

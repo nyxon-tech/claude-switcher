@@ -8,6 +8,7 @@ import (
 
 	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
 	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
 )
 
 // Level is how much a check needs the user.
@@ -83,6 +84,10 @@ func (e *Env) accountChecks(st Status) []Check {
 	if p, ok := e.Vault.Find(st.Current); ok && e.matches(p) != nil {
 		out = append(out, Check{Level: Warn, Title: i18n.T("ops.doctor.mismatch", "name", p.Name),
 			Detail: i18n.T("ops.doctor.mismatch.detail"), Fix: i18n.T("ops.doctor.mismatch.fix")})
+	}
+	if left := append(store.Unfinished(e.Install.DataDir), store.Unfinished(e.Vault.Dir)...); len(left) > 0 {
+		out = append(out, Check{Level: Warn, Title: i18n.T("ops.doctor.unfinished"),
+			Detail: strings.Join(left, "\n"), Fix: i18n.T("ops.doctor.unfinished.fix")})
 	}
 	return append(out, Check{Level: Info, Title: i18n.T("ops.doctor.profiles", "n", len(names)), Detail: strings.Join(names, ", ")})
 }

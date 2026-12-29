@@ -10,10 +10,15 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
 )
 
 // Vault is the folder that holds our state.
 type Vault struct{ Dir string }
+
+// accountFile, in a profile's folder, names the account its login belongs to.
+const accountFile = "_account"
 
 // Profile is one saved login.
 type Profile struct {
@@ -42,7 +47,7 @@ func (v Vault) Profiles() ([]Profile, error) {
 		if err != nil {
 			continue
 		}
-		out = append(out, Profile{Name: e.Name(), Account: readLine(filepath.Join(dir, "_account")), Dir: dir, Saved: st.ModTime()})
+		out = append(out, Profile{Name: e.Name(), Account: readLine(filepath.Join(dir, accountFile)), Dir: dir, Saved: st.ModTime()})
 	}
 	return out, nil
 }
@@ -64,17 +69,17 @@ func (v Vault) Current() string { return readLine(filepath.Join(v.Dir, "_current
 
 // SetCurrent records the profile in use.
 func (v Vault) SetCurrent(name string) error {
-	return v.writeFile(filepath.Join(v.Dir, "_current_profile"), name)
+	return files.Write(filepath.Join(v.Dir, "_current_profile"), []byte(name))
 }
 
 // SetAccount records which account a profile's login belongs to.
 func (v Vault) SetAccount(name, account string) error {
-	return v.writeFile(filepath.Join(v.Dir, name, "_account"), account)
+	return files.Write(filepath.Join(v.Dir, name, accountFile), []byte(account))
 }
 
 // Rename renames a profile, and the current profile with it.
 func (v Vault) Rename(old, name string) error {
-	if err := os.Rename(filepath.Join(v.Dir, old), filepath.Join(v.Dir, name)); err != nil {
+	if err := files.Rename(filepath.Join(v.Dir, old), filepath.Join(v.Dir, name)); err != nil {
 		return err
 	}
 	if v.Current() == old {
@@ -85,13 +90,6 @@ func (v Vault) Rename(old, name string) error {
 
 // Remove deletes a saved login.
 func (v Vault) Remove(name string) error { return os.RemoveAll(filepath.Join(v.Dir, name)) }
-
-func (v Vault) writeFile(path, text string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(path, []byte(text), 0o600)
-}
 
 func readLine(path string) string {
 	data, err := os.ReadFile(path)
@@ -107,7 +105,7 @@ var nameRule = regexp.MustCompile(`^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N} ._\x{200C}-]
 // ValidName reports whether name can be a profile: up to 40 letters, digits, spaces, dots,
 // dashes or underscores, starting with a letter or digit, and not a name Windows reserves.
 func ValidName(name string) bool {
-	if !nameRule.MatchString(name) {
+	if !nameRule.MatchString(name) || strings.EqualFold(name, "cache") { // our own cache folder
 		return false
 	}
 	base, _, _ := strings.Cut(name, ".")

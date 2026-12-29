@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
 	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
 )
 
@@ -120,12 +120,17 @@ func (e *Env) recordArchived(j *store.Journal, to List) error {
 			return err
 		}
 	}
-	return claude.WriteFileAtomic(path, data)
+	return files.Write(path, data)
 }
 
 // RecordSync saves the archive record after a sync that had nothing to write, when there is no
 // record yet, so the first archive change after it is seen.
 func (e *Env) RecordSync(to List) error {
+	unlock, err := e.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if _, err := os.Stat(e.archiveRecordPath()); err == nil {
 		return nil
 	}

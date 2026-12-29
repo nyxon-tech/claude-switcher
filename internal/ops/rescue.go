@@ -106,6 +106,11 @@ func (e *Env) Rescue(to List, sessions []string) (Result, error) {
 	if to.Dir == "" {
 		return Result{}, errf(NoList, "ref", "")
 	}
+	unlock, err := e.lock()
+	if err != nil {
+		return Result{}, err
+	}
+	defer unlock()
 	orphans, _, err := e.Orphans()
 	if err != nil {
 		return Result{}, err
