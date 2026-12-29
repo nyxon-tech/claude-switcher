@@ -1,0 +1,113 @@
+/// Colours, type and motion. Two themes share every screen: Liquid Glass, where each piece bends
+/// the light behind it, and coloured cards on a plain page.
+namespace switcher
+
+fn rgb(hex: u32, a: f32) -> ui.Color { ui.Color.from_rgb(hex, a) }
+fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+fn soften(t: f32) -> f32 { let x = ui.clamp01(t); x * x * (3.0 - 2.0 * x) }
+fn least(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+fn most(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+
+/// A colour under way: the square root of its light, so mixing two looks even.
+@derive(Copy) struct Ray { r: f32, g: f32, b: f32 }
+fn ray(hex: u32) -> Ray {
+    let c = rgb(hex, 1.0)
+    Ray { r: c.r.sqrt(), g: c.g.sqrt(), b: c.b.sqrt() }
+}
+fn Ray.to(a: Ray, b: Ray, t: f32) -> Ray { Ray { r: mix(a.r, b.r, t), g: mix(a.g, b.g, t), b: mix(a.b, b.b, t) } }
+fn Ray.plus(a: Ray, b: Ray, k: f32) -> Ray { Ray { r: a.r + b.r * k, g: a.g + b.g * k, b: a.b + b.b * k } }
+fn Ray.color(a: Ray) -> ui.Color { ui.Color { r: a.r * a.r, g: a.g * a.g, b: a.b * a.b, a: 1.0 } }
+
+/// A disc of light behind the glass, placed in a window of 380 by 596 points.
+@derive(Copy) struct Spot { x: f32, y: f32, r: f32, ink: u32 }
+
+/// What an account looks like in either theme: `tint` dyes its glass, `ground` and the three
+/// lights after it paint its coloured card, `dot` marks its chats.
+@derive(Copy) struct Paint { dot: u32, tint: u32, top: u32, low: u32, spots: [Spot; 5], ground: u32, a: u32, b: u32, c: u32 }
+
+const PAINTS: [Paint; 6] = [
+    Paint { dot: 0x5b7bff, tint: 0x2c48f0, top: 0x0b1240, low: 0x060818, ground: 0x3b3fd1, a: 0x0a6cf5, b: 0xa446e1, c: 0x1d1f8a, spots: [
+        Spot { x: 470.0, y: 110.0, r: 290.0, ink: 0x7b3ff2 }, Spot { x: -90.0, y: -30.0, r: 330.0, ink: 0x1470ff },
+        Spot { x: 60.0, y: 640.0, r: 330.0, ink: 0x3d2bd6 }, Spot { x: 520.0, y: 600.0, r: 290.0, ink: 0x12a5ee }, Spot { x: -150.0, y: 470.0, r: 240.0, ink: 0xa548f0 }] },
+    Paint { dot: 0xff5a4a, tint: 0xde3b28, top: 0x3d0b26, low: 0x16050e, ground: 0xd12a5e, a: 0xca422f, b: 0xb15625, c: 0x7c1d74, spots: [
+        Spot { x: 460.0, y: 60.0, r: 300.0, ink: 0xd76e2c }, Spot { x: -70.0, y: 40.0, r: 320.0, ink: 0xc12451 },
+        Spot { x: 100.0, y: 660.0, r: 320.0, ink: 0x831868 }, Spot { x: 500.0, y: 560.0, r: 280.0, ink: 0xce4231 }, Spot { x: -130.0, y: 440.0, r: 230.0, ink: 0xd78634 }] },
+    Paint { dot: 0x18b894, tint: 0x09836b, top: 0x052a33, low: 0x031016, ground: 0x0b7a75, a: 0x128b60, b: 0x1877b4, c: 0x084a5c, spots: [
+        Spot { x: 480.0, y: 90.0, r: 310.0, ink: 0x1267ae }, Spot { x: -80.0, y: 0.0, r: 320.0, ink: 0x0d8e68 },
+        Spot { x: 80.0, y: 650.0, r: 340.0, ink: 0x07557c }, Spot { x: 510.0, y: 580.0, r: 280.0, ink: 0x1ba178 }, Spot { x: -140.0, y: 460.0, r: 240.0, ink: 0x1e48ae }] },
+    Paint { dot: 0xe04fd0, tint: 0xc026b4, top: 0x2e0a3a, low: 0x12051a, ground: 0xa4249e, a: 0xd6409f, b: 0x7b4cf0, c: 0x4a1a78, spots: [
+        Spot { x: 470.0, y: 80.0, r: 300.0, ink: 0xe040b0 }, Spot { x: -90.0, y: 10.0, r: 330.0, ink: 0x8a3df0 },
+        Spot { x: 80.0, y: 650.0, r: 330.0, ink: 0x5a2bd0 }, Spot { x: 510.0, y: 590.0, r: 280.0, ink: 0xf0508c }, Spot { x: -140.0, y: 450.0, r: 240.0, ink: 0xc050f0 }] },
+    Paint { dot: 0xf0a020, tint: 0xa16007, top: 0x33210a, low: 0x140c04, ground: 0xa65c0c, a: 0xab6c13, b: 0xc24a26, c: 0x5c2e0c, spots: [
+        Spot { x: 470.0, y: 90.0, r: 300.0, ink: 0xc58218 }, Spot { x: -80.0, y: 0.0, r: 320.0, ink: 0xb15220 },
+        Spot { x: 80.0, y: 650.0, r: 330.0, ink: 0x703b0e }, Spot { x: 510.0, y: 580.0, r: 280.0, ink: 0xbe962c }, Spot { x: -140.0, y: 460.0, r: 240.0, ink: 0xb83b25 }] },
+    Paint { dot: 0x8fa6c8, tint: 0x4a6080, top: 0x101a28, low: 0x070b12, ground: 0x3c4f6b, a: 0x587498, b: 0x607296, c: 0x1c2738, spots: [
+        Spot { x: 470.0, y: 100.0, r: 300.0, ink: 0x6c8cb8 }, Spot { x: -90.0, y: 0.0, r: 330.0, ink: 0x3e5a86 },
+        Spot { x: 70.0, y: 650.0, r: 330.0, ink: 0x2c4468 }, Spot { x: 510.0, y: 590.0, r: 280.0, ink: 0x7aa0c4 }, Spot { x: -140.0, y: 460.0, r: 240.0, ink: 0x5668a0 }] },
+]
+fn paint_of(account: u64) -> u64 { account % 6 }
+
+/// What every piece of the window needs to know to draw itself.
+@derive(Copy) struct Look {
+    glass: bool
+    light: bool
+    /// Less transparency: the glass turns milky.
+    solid: bool
+    /// The window, and the column everything stands in.
+    w: f32, h: f32, left: f32, col: f32
+    /// How far the page being drawn stands from its place.
+    dx: f32 = 0.0
+    sky: Sky
+    ink: ui.Color, soft: ui.Color, line: ui.Color, over: ui.Color, press: ui.Color
+}
+
+const SIDE: f32 = 16.0
+
+/// For a page on its way in or out, `dx` from its place, so that its glass shows the sky it passes.
+fn Look.aside(k: Look, dx: f32) -> Look { Look { dx, ..k } }
+
+fn State.look(s: State, mut v: ui.View<Msg>) -> Look {
+    let size = v.vp()
+    let light = !s.dark()
+    let glass = s.glass()
+    let ink = rgb(if light { 0x10121c } else { 0xffffff }, 1.0)
+    let col = least(size.w - SIDE * 2.0, 440.0)
+    Look {
+        glass, light, solid: s.now.solid, w: size.w, h: size.h, col, left: (size.w - col) * 0.5
+        sky: if glass { sky(s, light, size, mut v) } else { Sky.none() }
+        ink
+        soft: ink.with_alpha(if light { 0.87 } else if glass { 0.80 } else { 0.52 })
+        line: veil(ink, light, 0.10), over: veil(ink, light, 0.06), press: veil(ink, light, 0.14)
+    }
+}
+
+/// A thin layer of ink over whatever is there. Colours mix as light does, where a little white
+/// brightens a dark ground far more than a little black darkens a light one.
+fn veil(ink: ui.Color, light: bool, a: f32) -> ui.Color { ink.with_alpha(a * if light { 1.4 } else { 0.5 }) }
+fn Look.veil(k: Look, a: f32) -> ui.Color { veil(k.ink, k.light, a) }
+
+const BLUE: u32 = 0x0a6cf5
+const GREEN: u32 = 0x30d158
+const RED: u32 = 0xe5383b
+
+/// The faces Inter is registered under. macOS has Apple's own type, and keeps it.
+const TEXT: u8 = 16
+const TEXT_MEDIUM: u8 = 17
+const TEXT_SEMI: u8 = 18
+const DISPLAY: u8 = 19
+
+fn font(size: f32, face: u8) -> ui.Font {
+    if std.os.target() is .MacOs { return ui.Font.sized(size, face - 16) }
+    ui.Font.sized(size, face)
+}
+
+fn words(mut v: ui.View<Msg>, ink: ui.Color, size: f32, face: u8) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(ink), font: font(size, face) })
+}
+
+fn at(mut v: ui.View<Msg>, x: f32, y: f32) -> ui.StyleId {
+    v.style(ui.Style { pad: ui.Insets { left: most(x, 0.0), top: most(y, 0.0), right: 0.0, bottom: 0.0 } })
+}
+
+/// Pages and sheets come and go on this one.
+const SLIDE: motion.Token = motion.Token { enter: motion.Spring { duration: 0.42, bounce: 0.10 }, exit: motion.Spring { duration: 0.34, bounce: 0.0 } }

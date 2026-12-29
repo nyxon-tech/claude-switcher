@@ -1,0 +1,261 @@
+/// What the window shows and how each message changes it. Nothing here touches the computer:
+/// what has to be done goes into `todo`, and the loop in main.blood does it.
+namespace switcher
+
+@derive(Copy, Eq) enum Page { Accounts, Chats, Usage, Activity, Settings }
+
+/// What lies over the page. The numbers are places in the snapshot's lists.
+@derive(Copy, Eq) enum Sheet { None, Add, Tidy, Account { at: u64 }, Chat { at: u64 } }
+
+/// A switch under way. Claude closes at the end of `Waiting`, so until then it can be taken back.
+@derive(Copy, Eq) enum Going { No, Waiting { left: u64 }, Running }
+
+/// How long a switch can be taken back, counted in `Count`s of a tenth of a second.
+const PATIENCE: u64 = 25
+
+/// How many chats the page draws at first, and how many more each time.
+const ROWS: u64 = 60
+
+@derive(Copy, Eq) enum JobKind { Read, Usage, Switch, Change, Setting }
+
+/// One call of the program. `said` is what the window says once it went well, unless the
+/// program sums it up itself.
+struct Job { kind: JobKind, args: Vec<str>, said: str }
+
+struct Toast { text: str, good: bool }
+
+@derive(Eq) enum Msg {
+    Use { at: u64 }
+    Cancel
+    Count
+    Bring
+    Go { page: Page }
+    Back
+    Open { sheet: Sheet }
+    Find { text: str }
+    Only { list: Option<u64> }
+    More
+    Name { text: str }
+    Save
+    Add
+    Rename
+    Remove
+    Copy { to: u64 }
+    Move { to: u64 }
+    Export
+    Sync
+    Rescue
+    Undo
+    Theme { name: str }
+    Look { name: str }
+    Mod
+    Refresh
+    Quiet
+    Tick
+}
+
+struct State {
+    now: Snapshot = Snapshot {}
+    loaded: bool = false
+    usage: Option<Usage> = .None
+    page: Page = .Accounts
+    /// The page last left, still on its way out.
+    left: Page = .Chats
+    sheet: Sheet = .None
+    /// The sheet last closed, for the same reason.
+    closed: Sheet = .None
+    /// The card that lies open: the account in use, or the one a switch is going to.
+    shown: u64 = 0
+    going: Going = .No
+    find: str = ""
+    only: Option<u64> = .None
+    /// How many chats are drawn; the rest wait behind a button.
+    rows: u64 = ROWS
+    name: str = ""
+    /// Removing an account was pressed once. It cannot be undone, so it takes a second press.
+    sure: bool = false
+    toast: Option<Toast> = .None
+    /// Counts toasts, so each one gets its full time on screen.
+    toasts: u64 = 0
+    todo: Vec<Job> = []
+    /// What the clipboard should hold.
+    copy: str = ""
+    /// The job that is running.
+    busy: Option<JobKind> = .None
+}
+
+/// How the button inside Claude is added; README.md says the same.
+const MOD: str = "/plugin install switch-account --marketplace nyxon-tech/claude-switcher"
+
+fn State.at_work(s: State) -> bool { s.busy is .Some(_) || s.todo.len() > 0 }
+
+/// The place of the account in use, or of the first one.
+fn State.current(s: State) -> u64 {
+    for i in 0..s.now.accounts.len() { if s.now.accounts[i].current { return i } }
+    0
+}
+
+fn State.dark(s: State) -> bool { s.now.look == "dark" || (s.now.look == "auto" && s.now.dark) }
+fn State.glass(s: State) -> bool { s.now.theme != "cards" }
+
+/// What an account is called. One nobody named yet has only a place in the stack.
+fn State.called(s: State, i: u64) -> str { if s.now.accounts[i].name == "" { "New account" } else { s.now.accounts[i].name.clone() } }
+
+/// The newest change that can still be taken back.
+fn State.undoable(s: State) -> Option<u64> {
+    for i in 0..s.now.changes.len() { if !s.now.changes[i].undone { return .Some(i) } }
+    .None
+}
+
+fn State.say(mut s: State, text: str, good: bool) {
+    s.toast = .Some(Toast { text: text.clone(), good })
+    s.toasts += 1
+}
+
+fn State.ask(mut s: State, kind: JobKind, move args: Vec<str>, said: str) { s.todo.push(Job { kind, args: move args, said: said.clone() }) }
+fn State.refresh(mut s: State) { s.ask(.Read, ["_window"], "") }
+
+/// Asks for a change of accounts or chats: one at a time, so a second press does nothing.
+fn State.change(mut s: State, move args: Vec<str>, said: str) {
+    if s.at_work() { return }
+    args.push("--yes")
+    args.push("--json")
+    s.ask(.Change, move args, said)
+    s.shut()
+}
+
+fn State.shut(mut s: State) {
+    if s.sheet != .None { s.closed = s.sheet }
+    s.sheet = .None
+    s.sure = false
+}
+
+fn State.start(mut s: State) {
+    let to = s.now.accounts[s.shown].name.clone()
+    let args: Vec<str> = ["switch", to.clone(), "--yes", "--json"]
+    let last = s.now.accounts[s.current()].last.clone()
+    if s.now.bring && last != "" { args.push("--bring"); args.push(last) }
+    s.going = .Running
+    s.ask(.Switch, move args, "")
+}
+
+fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Use { at } => {
+            if s.going == .Running || at >= s.now.accounts.len() { return }
+            if at == s.current() { s.going = .No; s.shown = at; return }
+            if at == s.shown && s.going is .Waiting(_) { s.start(); return } // pressed again: no need to wait
+            s.shown = at
+            if s.now.running { s.going = .Waiting(PATIENCE) } else { s.start() }
+        }
+        .Cancel => if s.going is .Waiting(_) { s.going = .No; s.shown = s.current() }
+        .Count => if s.going is .Waiting(left) { if left > 1 { s.going = .Waiting(left - 1) } else { s.start() } }
+        .Bring => { s.now.bring = !s.now.bring; s.set("window-bring", if s.now.bring { "on" } else { "off" }) }
+        .Go { page } => {
+            // Not on the way back, where the page is still seen leaving.
+            if s.page == .Accounts { s.find = ""; s.only = .None; s.rows = ROWS }
+            s.left = page
+            s.page = page
+            if page == .Usage { s.ask(.Usage, ["_window-usage"], "") }
+        }
+        .Back => if s.sheet != .None { s.shut() } else { s.page = .Accounts }
+        .Open { sheet } => {
+            s.name = if sheet is .Account(at) { s.now.accounts[at].name.clone() } else { "" }
+            s.sure = false
+            if sheet == .None { s.shut() } else { s.sheet = sheet }
+        }
+        .Find { text } => { s.find = move text; s.rows = ROWS }
+        .Only { list } => { s.only = list; s.rows = ROWS }
+        .More => s.rows += ROWS * 4
+        .Name { text } => s.name = move text
+        .Save => { let n = s.name.trim(); if n != "" { s.change(["save", n.clone()], "${n} is kept") } }
+        .Add => { let n = s.name.trim(); if n != "" { s.change(["add", n], "Sign in to Claude with the new account") } }
+        .Rename => if s.sheet is .Account(at) {
+            let old = s.now.accounts[at].name.clone()
+            let new = s.name.trim()
+            if new != "" && new != old { s.change(["rename", old, new.clone()], "Now called ${new}") }
+        }
+        .Remove => if s.sheet is .Account(at) {
+            if !s.sure { s.sure = true; return }
+            let name = s.now.accounts[at].name.clone()
+            s.change(["remove", name.clone()], "${name} is removed")
+        }
+        .Copy { to } => s.carry("copy", to)
+        .Move { to } => s.carry("move", to)
+        .Export => if s.sheet is .Chat(at) { let id = s.now.chats[at].id.clone(); s.change(["export", id, "--output", s.now.exports.clone()], "Saved in Downloads") }
+        .Sync => s.change(["sync", "--to", "signed-in"], "Every account has the same chats")
+        .Rescue => s.change(["rescue", "--all"], "No lost chats")
+        .Undo => s.change(["undo"], "Undone")
+        .Theme { name } => { s.now.theme = name.clone(); s.set("window-theme", name) }
+        .Look { name } => { s.now.look = name.clone(); s.set("window-look", name) }
+        .Mod => { s.copy = MOD.clone(); s.say("Copied. Paste it into Claude Code", true) }
+        .Refresh => if !s.at_work() { s.refresh() }
+        .Quiet => s.toast = .None
+        .Tick => {}
+    }
+}
+
+fn State.set(mut s: State, key: str, value: str) { s.ask(.Setting, ["config", "set", key.clone(), value.clone()], "") }
+
+fn State.carry(mut s: State, how: str, to: u64) {
+    if s.sheet is .Chat(at) {
+        let c = s.now.chats[at].clone()
+        let from = s.now.lists[c.lists[0]].ref.clone()
+        s.change([how.clone(), "--from", from, "--to", s.now.lists[to].ref.clone(), c.id], "Done")
+    }
+}
+
+@derive(std.Json) struct Said { summary: str = "" }
+
+/// Takes in how a job went.
+fn State.finish(mut s: State, job: Job, a: Answer) {
+    if !a.ok {
+        if job.kind == .Switch { s.going = .No; s.shown = s.current() }
+        if job.kind == .Read { s.now.problem = a.text.clone(); s.loaded = true } else { s.say(a.text, false) }
+        return
+    }
+    match job.kind {
+        .Read => {
+            let next = std.json.decode<Snapshot>(a.text) catch { std.json.Bad { .. } => Snapshot {} }
+            if next.protocol != PROTOCOL { next.problem = "This window and claude-switcher are not of one version. Install both again." }
+            s.now = move next
+            s.loaded = true
+            s.going = .No
+            s.shown = s.current()
+            s.shut()
+        }
+        .Usage => s.usage = .Some(std.json.decode<Usage>(a.text) catch { std.json.Bad { .. } => Usage {} })
+        .Switch => s.refresh() // the card says it already
+        .Change => {
+            let said = std.json.decode<Said>(a.text) catch { std.json.Bad { .. } => Said {} }
+            s.say(if said.summary != "" { said.summary } else { job.said }, true)
+            s.refresh()
+        }
+        .Setting => {}
+    }
+}
+
+/// The chats a search and the account chosen leave, as places in the snapshot's list.
+fn State.found(s: State) -> Vec<u64> {
+    let q = fold(s.find)
+    [i for i in 0..s.now.chats.len() if s.has(i, q)]
+}
+
+fn State.has(s: State, i: u64, q: str) -> bool {
+    let c = s.now.chats[i]
+    if s.only is .Some(list) {
+        let there = false
+        for l in c.lists { if l == list { there = true } }
+        if !there { return false }
+    }
+    c.find.contains(q)
+}
+
+/// The search text as `find` in the snapshot is written, see rtl.Fold: lower case, the Persian
+/// yeh and kaf, no half spaces.
+fn fold(text: str) -> str {
+    let bytes = std.bytes.of_str(text.trim())
+    for c in mut bytes { if c >= 65 && c <= 90 { c += 32 } }
+    let low = std.text.from_utf8_lossy(bytes.view_of())
+    low.replace("ي", "ی").replace("ك", "ک").replace("\u{200c}", "")
+}

@@ -1,0 +1,160 @@
+/// Liquid Glass. Behind everything hangs a picture of soft light; a piece of glass is a mesh that
+/// looks the picture up again, bent at its rim the way a thick curved edge bends it. So what
+/// moves behind the glass flows around its rim, on every system, without reading the screen back.
+namespace switcher
+
+const DISCS: u64 = 5
+@derive(Copy) struct Disc { x: f32, y: f32, r: f32, ink: Ray }
+
+/// The picture of the account in use; while a switch is under way, on its way to the next one.
+@derive(Copy) struct Sky { top: Ray, low: Ray, discs: [Disc; 5], h: f32 = 1.0, unit: f32 = 1.0 }
+
+fn Sky.none() -> Sky {
+    let black = Ray { r: 0.0, g: 0.0, b: 0.0 }
+    Sky { top: black, low: black, discs: [Disc { x: 0.0, y: 0.0, r: 0.0, ink: black }; 5] }
+}
+
+/// Lays `k` of the picture of `p` over what is there.
+fn Sky.add(mut s: Sky, p: Paint, k: f32, light: bool, size: ui.Size) {
+    let white = ray(0xffffff)
+    s.top = s.top.plus(ray(p.top).to(white, if light { 0.86 } else { 0.0 }), k)
+    s.low = s.low.plus(ray(p.low).to(white, if light { 0.92 } else { 0.0 }), k)
+    for j in 0..DISCS {
+        let from = p.spots[j]
+        let d = s.discs[j]
+        s.discs[j] = Disc {
+            x: d.x + from.x * size.w / 380.0 * k, y: d.y + from.y * size.h / 596.0 * k, r: d.r + from.r * s.unit * k
+            ink: d.ink.plus(ray(from.ink).to(white, if light { 0.42 } else { 0.0 }), k)
+        }
+    }
+}
+
+fn Sky.new(size: ui.Size) -> Sky { Sky { h: size.h, unit: most(size.w / 380.0, size.h / 596.0), ..Sky.none() } }
+
+fn sky(s: State, light: bool, size: ui.Size, mut v: ui.View<Msg>) -> Sky {
+    let out = Sky.new(size)
+    let now = paint_of(s.shown)
+    let shares: [f32; 6] = [0.0; 6]
+    let sum: f32 = 0.0
+    for i in 0..6u64 {
+        shares[i] = v.spring("sky${i}", if i == now { 1.0 } else { 0.0 }, motion.DRIFT)
+        sum += shares[i]
+    }
+    for i in 0..6u64 { if shares[i] / sum > 0.001 { out.add(PAINTS[i], shares[i] / sum, light, size) } }
+    out
+}
+
+/// The light at a point of the window, its edges `blur` points wide.
+fn Sky.at(s: Sky, x: f32, y: f32, blur: f32) -> Ray {
+    let c = s.top.to(s.low, ui.clamp01(y / s.h))
+    for i in 0..DISCS {
+        let d = s.discs[i]
+        let far = ((x - d.x) * (x - d.x) + (y - d.y) * (y - d.y)).sqrt()
+        let t = soften((d.r - far) / blur + 0.5)
+        // Each disc is brightest at its edge and sinks into the ground, as a fold of silk does.
+        let fade = ui.clamp01((d.r - far) / (d.r * 0.85))
+        c = c.to(d.ink, t * (0.94 - 0.74 * fade))
+    }
+    c
+}
+
+/// Neighbouring cells share an edge that may fall between two pixels, where the background would
+/// shine through. So each one reaches a little under the next.
+const LAP: f32 = 0.6
+const SHARP: u32 = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
+fn cell(mut v: ui.View<Msg>, x0: f32, y0: f32, x1: f32, y1: f32, a: ui.Color, b: ui.Color, c: ui.Color, d: ui.Color) {
+    let x = x1 + LAP
+    let y = y1 + LAP
+    v.tri(ui.engine.tri_inst(x0, y0, x, y0, x0, y, a, b, c, 1.0, ui.engine.NO_CLIP, SHARP))
+    v.tri(ui.engine.tri_inst(x, y0, x, y, x0, y, b, d, c, 1.0, ui.engine.NO_CLIP, SHARP))
+}
+
+/// Draws the picture on a net of `nx` by `ny` points, `nx` being at most 49.
+fn Sky.draw(s: Sky, w: f32, nx: u64, ny: u64, mut v: ui.View<Msg>) {
+    let dx = w / (nx - 1).to_f32()
+    let dy = s.h / (ny - 1).to_f32()
+    let above: [ui.Color; 49] = [ui.Color.clear(); 49]
+    for j in 0..ny {
+        let left = ui.Color.clear()
+        for i in 0..nx {
+            let x = i.to_f32() * dx
+            let y = j.to_f32() * dy
+            let now = s.at(x, y, 34.0 * s.unit).color()
+            if i > 0 {
+                if j > 0 { cell(mut v, x - dx, y - dy, x, y, above[i - 1], above[i], left, now) }
+                above[i - 1] = left
+            }
+            left = now
+        }
+        above[nx - 1] = left
+    }
+}
+
+/// Where the glass is cut into cells along one side: finely at the rim, where the light bends.
+const RIM: [f32; 9] = [0.0, 1.5, 3.0, 5.0, 7.5, 10.5, 14.0, 18.0, 23.0]
+const CUTS: u64 = 64
+fn cuts(len: f32) -> u64 {
+    let n = 18 + (most(len - 46.0, 0.0) / 13.0).to_u64()
+    if n > CUTS { CUTS } else { n }
+}
+fn cut(i: u64, n: u64, len: f32) -> f32 {
+    let q = least(len / 48.0, 1.0)
+    if i < 9 { return RIM[i] * q }
+    if n - 1 - i < 9 { return len - RIM[n - 1 - i] * q }
+    mix(RIM[8] * q, len - RIM[8] * q, (i - 8).to_f32() / (n - 17).to_f32())
+}
+
+/// How a piece of glass treats the light behind it.
+@derive(Copy) struct Body { bend: f32, blur: f32, tint: Ray, dye: f32, lift: f32 }
+
+/// A piece of glass at `x`, `y` in the window, filling the box it is drawn in.
+fn glass(mut v: ui.View<Msg>, s: Sky, x: f32, y: f32, w: f32, h: f32, radius: f32, b: Body) {
+    let nx = cuts(w)
+    let ny = cuts(h)
+    let white = ray(0xffffff)
+    let above: [ui.Color; 64] = [ui.Color.clear(); 64]
+    let bezel = if h < 86.0 { h * 0.28 } else { 24.0 }
+    let py: f32 = 0.0
+    for j in 0..ny {
+        let ly = cut(j, ny, h)
+        let left = ui.Color.clear()
+        let px: f32 = 0.0
+        for i in 0..nx {
+            let lx = cut(i, nx, w)
+            // How deep inside the rounded rim this point lies, and the way out.
+            let qx = (lx - w * 0.5).abs() - (w * 0.5 - radius)
+            let qy = (ly - h * 0.5).abs() - (h * 0.5 - radius)
+            let ox = most(qx, 0.0)
+            let oy = most(qy, 0.0)
+            let o = (ox * ox + oy * oy).sqrt()
+            let deep = radius - o - least(most(qx, qy), 0.0)
+            let sx: f32 = if lx < w * 0.5 { -1.0 } else { 1.0 }
+            let sy: f32 = if ly < h * 0.5 { -1.0 } else { 1.0 }
+            let ax = if o > 0.001 { ox / o * sx } else if qx > qy { sx } else { 0.0 }
+            let ay = if o > 0.001 { oy / o * sy } else if qx > qy { 0.0 } else { sy }
+            let t = ui.clamp01(1.0 - deep / bezel)
+            let push = b.bend * t * t * t * (bezel / 24.0)
+            let c = s.at(x + lx - ax * push, y + ly - ay * push, b.blur * s.unit)
+            c = c.to(b.tint, b.dye * (1.0 - 0.6 * t * t)) // the rim is clearer than the middle
+            // Light gathers on the side it comes from and leaves on the far one.
+            let facing = ui.clamp01(-(ax * 0.5 + ay * 0.87))
+            let now = c.to(white, b.lift + t * t * (0.06 + 0.24 * facing)).color()
+            if i > 0 && j > 0 { cell(mut v, px, py, lx, ly, above[i - 1], above[i], left, now) }
+            if i > 0 { above[i - 1] = left }
+            left = now
+            px = lx
+        }
+        above[nx - 1] = left
+        py = ly
+    }
+}
+
+/// The bright thread along the rim.
+fn shine(mut v: ui.View<Msg>, w: f32, h: f32, radius: f32) {
+    let st = v.style(ui.Style {
+        radius, bg: .Some(rgb(0xffffff, 0.0)), glass: .Surface, border_w: 1.0, border: .Some(rgb(0xffffff, 0.62))
+        glass_rim: .Some(ui.GlassRim { width: 1.0, glow_spread: 9.0, glow: 0.10, prism: 0.55, sheen: 1.0, corner: 1.0, wash: 0.05 })
+    })
+    v.rect("shine", ui.Box { w: .Fixed(w), h: .Fixed(h), style: st })
+    v.decorative()
+}

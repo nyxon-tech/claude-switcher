@@ -8,5 +8,6 @@
 /manpages/
 *.exe
 /window/switcher
-/window/*.png
+/window/pictures/
 /window/.blood/
+/window/claude-switcher

@@ -1,9 +1,9 @@
 name: window
 on:
   push:
-    paths: ["window/**", ".github/workflows/window.yml"]
+    paths: &paths ["window/**", "internal/cli/window.go", "scripts/window-pictures.sh", ".github/workflows/window.yml"]
   pull_request:
-    paths: ["window/**", ".github/workflows/window.yml"]
+    paths: *paths
 permissions:
   contents: read
 env:
@@ -27,6 +27,9 @@ jobs:
         working-directory: window
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       - name: Install Blood
         working-directory: ${{ runner.temp }}
         run: |
@@ -40,10 +43,10 @@ jobs:
           find blood -maxdepth 3 | head -30
           dirname "$(find "$PWD/blood" -name 'blood' -type f -o -name 'blood.exe' -type f | head -1)" >> "$GITHUB_PATH"
       - run: blood --version
-      - run: blood build switcher.main -o switcher
-      - run: ./switcher --headless-render window.png --frames 60
+      - run: blood test
+      - run: ../scripts/window-pictures.sh
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: window-${{ matrix.os }}
-          path: window/window.png
+          path: window/pictures/*.png

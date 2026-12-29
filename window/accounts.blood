@@ -1,0 +1,272 @@
+/// The first page: the accounts as a stack of cards. The one in use lies open on top, the others
+/// wait below it as strips, and a press on one of them opens it.
+namespace switcher
+
+const HEAD: f32 = 66.0
+const HERO: f32 = 200.0
+
+/// The two edges of a card move on their own springs and the leading one is quicker, so a card
+/// stretches as it leaves and gathers itself as it lands, like a drop.
+const UPPER: motion.Token = motion.Token { enter: motion.Spring { duration: 0.56, bounce: 0.20 }, exit: motion.Spring { duration: 0.42, bounce: 0.16 } }
+const LOWER: motion.Token = motion.Token { enter: motion.Spring { duration: 0.42, bounce: 0.16 }, exit: motion.Spring { duration: 0.56, bounce: 0.20 } }
+
+/// How the waiting cards lie: `pitch` from one to the next, `strip` high each. Coloured cards
+/// reach `tuck` under the next one; glass never lies on glass.
+@derive(Copy) struct Stack { pitch: f32, strip: f32, tuck: f32, room: f32, all: f32 }
+
+const GROUP: f32 = ROW * 4.0 + 3.0
+fn Look.stack(k: Look, cards: u64) -> Stack {
+    let gap: f32 = if k.glass { 8.0 } else { 0.0 }
+    let waiting = (most(cards.to_f32(), 1.0) - 1.0)
+    let room = k.h - HEAD - 16.0 - GROUP - SIDE
+    let pitch = least(if k.glass { 64.0 } else { 58.0 }, (room - HERO - 24.0) / most(waiting, 1.0))
+    pitch = most(pitch, 42.0) // many accounts share the room there is, and scroll when there is none
+    Stack { pitch, strip: pitch - gap, tuck: if k.glass { 0.0 } else { 30.0 }, room, all: HERO + 24.0 + waiting * pitch }
+}
+
+/// A window as tall as its accounts need, for the first time it opens.
+fn State.tall(s: State) -> f32 {
+    let waiting = most(s.now.accounts.len().to_f32(), 2.0) - 1.0
+    least(HEAD + HERO + 24.0 + waiting * 56.0 + 16.0 + GROUP + SIDE, 780.0)
+}
+
+fn accounts(s: State, k: Look, mut v: ui.View<Msg>) {
+    v.stack("page", ui.Box { h: .Fill }) { mut v =>
+        title(mut v, "Accounts", k, k.left + 6.0)
+        knob(mut v, "settings", "Settings", .Gear, k, k.left + k.col - KNOB * 2.0 - 10.0, 15.0, .Go(.Settings))
+        knob(mut v, "add", "Add an account", .Plus, k, k.left + k.col - KNOB, 15.0, .Open(.Add))
+        if s.now.accounts.len() == 0 { welcome(s, k, mut v) } else {
+            let st = k.stack(s.now.accounts.len())
+            if st.all <= st.room + 0.5 { cards(s, k, st, HEAD, mut v) } else {
+                v.col("more", ui.Box { pad: ui.Insets { left: 0.0, top: HEAD, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.scroll("cards", ui.Box { h: .Fixed(st.room + 8.0) }) { mut v =>
+                        v.stack("all", ui.Box { h: .Fixed(st.all) }) { mut v => cards(s, k, st, 0.0, mut v) }
+                    }
+                }
+            }
+            group(s, k, mut v)
+        }
+        for i in 0..s.now.accounts.len() { if i < 9 { v.key(.Char(49 + i.to_u32()), ui.Mods {}, .Use(i)) } }
+    }
+}
+
+/// One order always: a card rises from behind the ones below it.
+fn cards(s: State, k: Look, st: Stack, top: f32, mut v: ui.View<Msg>) {
+    for i in 0..s.now.accounts.len() { card(s, i, k, st, top + 12.0, mut v) }
+}
+
+fn title(mut v: ui.View<Msg>, text: str, k: Look, x: f32) {
+    v.col("title", ui.Box { style: at(mut v, x, 16.0) }) { mut v =>
+        v.text_box("t", text, .Fixed(220.0), .Hug, words(mut v, k.ink, 28.0, DISPLAY))
+        v.describe_heading()
+    }
+}
+
+fn card(s: State, i: u64, k: Look, st: Stack, top: f32, mut v: ui.View<Msg>) {
+    let a = s.now.accounts[i]
+    let mine = i == s.shown
+    let slot = if i <= s.shown { i } else { i - 1 }
+    let last = slot + 2 == s.now.accounts.len()
+    let tuck = if mine || last { 0.0 } else { st.tuck }
+    let to = if mine { 0.0 } else { HERO + 12.0 + slot.to_f32() * st.pitch }
+    let upper = v.spring("top${i}", to, UPPER)
+    let lower = v.spring("end${i}", to + (if mine { HERO } else { st.strip + tuck }), LOWER)
+    let y = most(upper, -12.0)
+    let h = most(lower - y, st.strip * 0.9)
+    // Everything on a card follows its height, so the two never part.
+    let p = (h - st.strip - tuck) / (HERO - st.strip - tuck)
+    let near = ui.clamp01(p)
+    let r = if k.glass { mix(st.strip * 0.5, 30.0, near) } else { 24.0 }
+    let x = k.left
+    let paint = PAINTS[paint_of(i)]
+    let dark = k.glass && k.light
+    let ink = rgb(if dark { 0x10121c } else { 0xffffff }, 1.0)
+    let ring_ink = if dark { rgb(paint.tint, 1.0).mix_srgb(rgb(0x000000, 1.0), 0.15) } else { ink }
+    let size = ui.Box { w: .Fixed(k.col), h: .Fixed(h) }
+    v.col("card${i}", ui.Box { w: .Fixed(x + k.col), style: at(mut v, x, top + y) }) { mut v =>
+        v.stack("in", size) { mut v =>
+            let deep: f32 = if k.light { 0.20 } else { 0.42 }
+            let shade = v.style(ui.Style { radius: r, bg: .Some(rgb(0x000000, 0.004)), shadow_blur: mix(16.0, 30.0, near), shadow_dy: mix(6.0, 14.0, near), shadow_alpha: deep })
+            v.rect("shade", ui.Box { style: shade, ..size })
+            v.decorative()
+            let skin = v.style(ui.Style { radius: r, clip_children: true })
+            v.stack("skin", ui.Box { style: skin, ..size }) { mut v =>
+                let over = !mine && v.hover_within(v.scope_id())
+                let lit = v.spring("over", if over { 1.0 } else { 0.0 }, motion.GLIDE)
+                if !mine { v.on_click(.Use(i)); v.describe_click_label("Switch to ${s.called(i)}") }
+                v.on_right_click(.Open(.Account(i)))
+                if k.glass {
+                    let dye = if k.light { mix(0.40, 0.34, near) } else { mix(0.66, 0.42, near) }
+                    glass(mut v, k.sky, x + k.dx, HEAD + 12.0 + y, k.col, h, r, Body {
+                        bend: 62.0, blur: 40.0, tint: ray(paint.tint), dye: if k.solid { 0.90 } else { dye }, lift: (if k.light { 0.34 } else { 0.0 }) + 0.07 * lit
+                    })
+                } else { colours(mut v, paint, k.col, h, HERO, 0.34 * (1.0 - near) * (1.0 - 0.6 * lit)) }
+                face(s, i, k, st, h, p, over, ink, ring_ink, mut v)
+            }
+            if k.glass { shine(mut v, k.col, h, r) } else {
+                let rim = v.style(ui.Style { radius: r, border_w: 1.0, border: .Some(rgb(0xffffff, 0.22)) })
+                v.rect("rim", ui.Box { style: rim, ..size })
+                v.decorative()
+            }
+        }
+    }
+}
+
+/// What is written on a card, `p` of the way from a strip (0) to the open card (1). The name and
+/// the first ring are one thing in both, so they travel; the rest comes and goes.
+fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: ui.Color, level: ui.Color, mut v: ui.View<Msg>) {
+    let a = s.now.accounts[i]
+    let near = ui.clamp01(p)
+    let open = soften(p * 1.7 - 0.7)
+    let shut = soften(1.0 - p * 2.2)
+    let pale = ink.with_alpha(0.90)
+    let now = a.now.to_f32()
+    let week = a.week.to_f32()
+    let seen = now >= 0.0 || week >= 0.0
+    let both = now >= 0.0 && week >= 0.0
+    let first = if now >= 0.0 { now } else { week }
+    let small = if both { least(now, week) } else { first }
+    let gauges: f32 = if both { 176.0 } else if seen { 100.0 } else { 24.0 }
+
+    let whole = s.called(i)
+    let wide = v.measure_text(whole, font(32.0, DISPLAY))
+    let room = k.col - 32.0 - gauges
+    let beside = v.measure_text(a.short, font(13.0, TEXT_MEDIUM)) + if seen { 84.0 } else { 56.0 }
+    let full = ui.clamp01(most(room / most(wide, 1.0), 0.6))
+    let name = fit(mut v, whole, font(32.0, DISPLAY), if p > 0.5 { room / full } else { (k.col - beside) / 0.53 })
+    let scale = mix(0.53, full, p)
+    let named = v.style(ui.Style { color: .Some(ink), font: font(32.0, DISPLAY), text_trim: .Cap, scale: most(scale, 0.1), anchor_x: 0.0, anchor_y: 0.0 })
+    let high = mix(st.strip * 0.5 - 10.3, h - 75.5, near)
+    v.col("name", ui.Box { style: at(mut v, mix(22.0, 24.0, near), high) }) { mut v => v.text("n", name, named) }
+
+    // The rings and what is written by them hang on one point, so they stay together on the way.
+    let mid = mix(st.strip * 0.5, h - 75.0, near)
+    let d = mix(22.0, 66.0, near)
+    let x = mix(k.col - 29.0, k.col - if both { 132.0 } else { 56.0 }, near)
+    if seen {
+        v.col("left", ui.Box { style: at(mut v, x - d * 0.5, mid - d * 0.5) }) { mut v =>
+            v.stack("r", ui.Box { w: .Fixed(d), h: .Fixed(d) }) { mut v =>
+                ring(mut v, "ring", if i == s.shown { first } else { small }, d, mix(3.5, 7.0, near), level)
+                if open > 0.0 { percent(mut v, first, ink, open) }
+            }
+        }
+    }
+    if shut > 0.0 {
+        let pad = ui.Insets { left: 22.0, top: 0.0, right: if seen { k.col - x + d * 0.5 + 10.0 } else { 22.0 }, bottom: 0.0 }
+        v.row("shut", ui.Box { h: .Fixed(mid * 2.0), style: v.style(ui.Style { opacity: shut, pad }), align: .Center }) { mut v =>
+            v.space()
+            v.text("l", if over { "Switch" } else { a.short }, words(mut v, pale, 13.0, TEXT_MEDIUM))
+        }
+    }
+    if open > 0.0 {
+        v.stack("open", ui.Box { h: .Fixed(h), style: v.style(ui.Style { opacity: open }) }) { mut v =>
+            v.col("state", ui.Box { style: at(mut v, 24.0, 20.0) }) { mut v => state(s, i, ink, mut v) }
+            v.col("note", ui.Box { style: at(mut v, 24.0, high + 34.7) }) { mut v => line(mut v, "n", a.note, pale, 13.0, TEXT_MEDIUM, room) }
+            if seen { under(mut v, "a", if now >= 0.0 { "Now" } else { "This week" }, x, mid, ink) }
+            if both {
+                v.col("week", ui.Box { style: at(mut v, x + 43.0, mid - 33.0) }) { mut v =>
+                    v.stack("r", ui.Box { w: .Fixed(66.0), h: .Fixed(66.0) }) { mut v => ring(mut v, "ring", week, 66.0, 7.0, level); percent(mut v, week, ink, 1.0) }
+                }
+                under(mut v, "b", "This week", x + 76.0, mid, ink)
+            }
+        }
+        if i == s.shown { corner(s, i, k, ink, soften(p * 4.0 - 3.0), mut v) }
+    }
+}
+
+/// The line over the name: in use, or how far the switch is.
+fn state(s: State, i: u64, ink: ui.Color, mut v: ui.View<Msg>) {
+    let text = if i != s.shown || s.going == .No { "In use" } else if s.going is .Waiting(left) { "Claude closes in ${(left + 9) / 10}" } else { "Switching" }
+    v.row("live", ui.Box { gap: 7.0, align: .Center, h: .Fixed(16.0) }) { mut v =>
+        if i == s.shown && s.going == .Running { spinner(mut v, 14.0, ink) } else if i == s.shown && s.going is .Waiting(left) {
+            ring(mut v, "wait", left.to_f32() / PATIENCE.to_f32(), 14.0, 2.5, ink)
+        } else {
+            v.rect("dot", ui.Box { w: .Fixed(8.0), h: .Fixed(8.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink) }) })
+            v.decorative()
+        }
+        v.text("t", text, words(mut v, ink, 13.0, TEXT_SEMI))
+        v.describe_live_polite()
+    }
+}
+
+/// The corner of the open card: more about the account, or the way back while Claude is still open.
+fn corner(s: State, i: u64, k: Look, ink: ui.Color, open: f32, mut v: ui.View<Msg>) {
+    let waiting = s.going is .Waiting(_)
+    if s.going == .Running { return }
+    let w: f32 = if waiting { 74.0 } else { 34.0 }
+    let st = v.style(ui.Style { corners: .Capsule, opacity: open, bg: .Some(ink.with_alpha(if waiting { 0.20 } else { 0.0 })), hover_bg: .Some(ink.with_alpha(0.28)), pressed_bg: .Some(ink.with_alpha(0.36)) })
+    v.col("corner", ui.Box { style: at(mut v, k.col - w - 12.0, 11.0) }) { mut v =>
+        v.row(if waiting { "cancel" } else { "more" }, ui.Box { w: .Fixed(w), h: .Fixed(34.0), style: st, align: .Center, justify: .Center }) { mut v =>
+            if waiting {
+                v.on_click(.Cancel)
+                v.text("t", "Cancel", words(mut v, ink, 13.0, TEXT_SEMI))
+            } else {
+                v.on_click(.Open(.Account(i)))
+                v.describe_click_label("More about ${s.called(i)}")
+                icon(mut v, .More, 34.0, ink)
+            }
+        }
+    }
+}
+
+fn percent(mut v: ui.View<Msg>, x: f32, ink: ui.Color, seen: f32) {
+    let num = v.style(ui.Style { color: .Some(ink), font: font(16.0, TEXT_SEMI), text_trim: .Cap })
+    v.col("in", ui.Box { h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: seen }) }) { mut v =>
+        v.text("n", "${(x * 100.0 + 0.5).to_u64()}%", num)
+    }
+}
+
+/// What a ring around `x`, `mid` stands for, written under it.
+fn under(mut v: ui.View<Msg>, key: str, label: str, x: f32, mid: f32, ink: ui.Color) {
+    v.col(key, ui.Box { w: .Fixed(x + 38.0), style: at(mut v, x - 38.0, mid + 40.0) }) { mut v =>
+        v.row("w", ui.Box { w: .Fixed(76.0), justify: .Center }) { mut v => v.text("l", label, words(mut v, ink.with_alpha(0.88), 12.0, TEXT_MEDIUM)) }
+    }
+}
+
+/// What else there is, under the cards.
+fn group(s: State, k: Look, mut v: ui.View<Msg>) {
+    let a = s.now.accounts[s.current()]
+    pane(mut v, "group", k, Place { x: k.left, y: k.h - SIDE - GROUP, w: k.col, h: GROUP, r: if k.glass { 26.0 } else { 16.0 } }, .Group) { mut v =>
+        v.col("rows", ui.Box {}) { mut v =>
+            let st = v.style(ui.Style { pad: ui.Insets.xy(18.0, 0.0), hover_bg: .Some(k.over), pressed_bg: .Some(k.press) })
+            v.row("bring", ui.Box { h: .Fixed(ROW), style: st, align: .Center, gap: 10.0 }) { mut v =>
+                v.on_click(.Bring)
+                v.describe_switch(s.now.bring)
+                v.text("t", "Bring last chat", words(mut v, k.ink, 14.0, TEXT_MEDIUM))
+                v.space()
+                line(mut v, "n", a.title, k.soft, 14.0, TEXT, k.col - 220.0)
+                toggle(mut v, s.now.bring, k)
+            }
+            hair(mut v, "h1", k)
+            leads(mut v, "chats", "Chats", "${s.now.chats.len()}", k, k.col, .Go(.Chats))
+            hair(mut v, "h2", k)
+            leads(mut v, "usage", "Usage", "", k, k.col, .Go(.Usage))
+            hair(mut v, "h3", k)
+            leads(mut v, "activity", "Activity", if s.now.changes.len() > 0 { s.now.changes[0].when } else { "" }, k, k.col, .Go(.Activity))
+        }
+    }
+}
+
+/// Before the first account is saved, or when there is nothing to work with.
+fn welcome(s: State, k: Look, mut v: ui.View<Msg>) {
+    if !s.loaded {
+        v.col("wait", ui.Box { style: at(mut v, k.left + k.col * 0.5 - 12.0, k.h * 0.45) }) { mut v => spinner(mut v, 24.0, k.soft) }
+        return
+    }
+    let (head, body) = if s.now.problem != "" { ("Nothing to show yet", s.now.problem.clone()) }
+        else if s.now.signedIn { ("Save this account", "Give the account Claude is signed in to a name. From then on you switch back to it with one press.") }
+        else { ("Sign in first", "Open Claude and sign in. Then come back here and save the account.") }
+    pane(mut v, "welcome", k, Place { x: k.left, y: HEAD + 12.0, w: k.col, h: 232.0, r: 30.0 }, .Group) { mut v =>
+        v.col("in", ui.Box { gap: 12.0, h: .Fill, pad: ui.Insets.all(24.0) }) { mut v =>
+            v.text("head", head, words(mut v, k.ink, 24.0, DISPLAY))
+            v.describe_heading()
+            v.text("body", body, words(mut v, k.soft, 14.0, TEXT))
+            v.space()
+            if s.now.problem == "" && s.now.signedIn {
+                field(mut v, "name", "A name, like work", s.name, k, 16.0) { move t => .Name(move t) }
+                v.key(.Enter, ui.Mods {}, .Save)
+                button(mut v, "save", s.saving(), .Main, s.name.trim() != "" && !s.at_work(), k, .Save)
+            } else { button(mut v, "again", "Try again", .Main, !s.at_work(), k, .Refresh) }
+        }
+    }
+}

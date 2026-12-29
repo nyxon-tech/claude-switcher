@@ -1,0 +1,148 @@
+/// Claude Switcher's window.
+namespace switcher
+
+/// The pages stand side by side over one sky: the accounts leave to the left as another comes in from the right.
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let k = s.look(mut v)
+    let away = v.spring("nav", if s.page == .Accounts { 0.0 } else { 1.0 }, SLIDE)
+    let whole = v.style(ui.Style { clip_children: true })
+    v.stack("window", ui.Box { h: .Fill, style: whole }) { mut v =>
+        if k.glass { k.sky.draw(k.w, 49, 76, mut v) } else {
+            v.rect("page", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(rgb(if k.light { 0xf2f2f7 } else { 0x121214 }, 1.0)) }) })
+        }
+        v.key(.Escape, ui.Mods {}, if s.going is .Waiting(_) { .Cancel } else { .Back })
+        let one = ui.Box { w: .Fixed(k.w), h: .Fill }
+        // Two pages wide and held by its right end, which is what moves the left one out of the window.
+        v.row("strip", ui.Box { w: .Fixed((2.0 - away) * k.w), h: .Fill, justify: .End }) { mut v =>
+            v.stack("home", one) { mut v => if away < 0.999 { accounts(s, k.aside(0.0 - away * k.w), mut v) } }
+            v.stack("other", one) { mut v => if away > 0.001 { other(s, k.aside((1.0 - away) * k.w), mut v) } }
+        }
+        sheets(s, k, mut v)
+        toast(s, k, mut v)
+    }
+}
+
+fn other(s: State, k: Look, mut v: ui.View<Msg>) {
+    match if s.page == .Accounts { s.left } else { s.page } {
+        .Usage => usage(s, k, mut v)
+        .Activity => activity(s, k, mut v)
+        .Settings => settings(s, k, mut v)
+        _ => chats(s, k, mut v)
+    }
+}
+
+/// What just happened, for a few seconds, or that something still is.
+fn toast(s: State, k: Look, mut v: ui.View<Msg>) {
+    let working = s.busy == .Some(.Change)
+    let up = v.spring("toast", if working || s.toast is .Some(_) { 1.0 } else { 0.0 }, SLIDE)
+    let (text, good) = if working { ("One moment", true) } else if s.toast is .Some(t) { (t.text.clone(), t.good) } else { return }
+    let f = font(13.0, TEXT_MEDIUM)
+    // A long reason goes on over more lines instead of being cut.
+    let wide = least(v.measure_text(text, f) + 1.0, k.col - 60.0)
+    let w = wide + 60.0
+    let fill = rgb(if k.light { 0x1c1c22 } else { 0xf4f4f8 }, 1.0)
+    let ink = rgb(if k.light { 0xffffff } else { 0x10121c }, 1.0)
+    let st = v.style(ui.Style { radius: 19.0, bg: .Some(fill), opacity: ui.clamp01(up), pad: ui.Insets { left: 16.0, top: 11.0, right: 18.0, bottom: 11.0 }, shadow_blur: 28.0, shadow_dy: 10.0, shadow_alpha: 0.35 })
+    v.col("toast", ui.Box { w: .Fixed((k.w + w) * 0.5), style: at(mut v, (k.w - w) * 0.5, -40.0 + 54.0 * up) }) { mut v =>
+        v.row("t", ui.Box { w: .Fixed(w), style: st, align: .Center, gap: 10.0 }) { mut v =>
+            v.on_click(.Quiet)
+            v.stack("mark", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0) }) { mut v =>
+                if working { spinner(mut v, 14.0, ink) } else {
+                    v.col("c", ui.Box { style: at(mut v, 2.5, 2.5) }) { mut v => v.rect("dot", ui.Box { w: .Fixed(9.0), h: .Fixed(9.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(rgb(if good { 0x1f9d4d } else { RED }, 1.0)) }) }) }
+                    v.decorative()
+                }
+            }
+            v.text_box("w", text, .Fixed(wide), .Hug, words(mut v, ink, 13.0, TEXT_MEDIUM))
+            v.describe_live_polite()
+        }
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Threads } {
+    let args = std.os.args()
+    let still = false
+    for a in args { if a == "--headless-render" { still = true } }
+    let work = Work { engine: Engine.find(), still, now: Vec.new_linear<Doing>() }
+    defer work.close()
+    let s = State {}
+    s.refresh()
+    // Read while the window opens, so that its first picture already shows the accounts.
+    work.step(mut s)
+    provide { ui.WindowHost } {
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        r.font(TEXT, "${home()}fonts/Inter-Regular.otf")
+        r.font(TEXT_MEDIUM, "${home()}fonts/Inter-Medium.otf")
+        r.font(TEXT_SEMI, "${home()}fonts/Inter-SemiBold.otf")
+        r.font(DISPLAY, "${home()}fonts/InterDisplay-Bold.otf")
+        if still { s.pose(args); while work.step(mut s) {} } else { work.first(mut s) }
+        while r.next(mut s, |s, mut sh| {
+            sh.window_with(ui.app.MAIN, "Claude Switcher", ui.app.WindowSpec {
+                kind: .Standard { initial_size: ui.Size { w: 380.0, h: s.tall() }, min: .Some(ui.Size { w: 340.0, h: 520.0 }) }
+                theme: if s.dark() { ui.tokens.Theme.Dark } else { ui.tokens.Theme.Light }
+                motion: if s.now.still { .Reduced } else { .Full }
+            })
+            if s.at_work() { sh.every("job", std.time.millis(20), .Tick) }
+            if s.going is .Waiting(_) { sh.every("count", std.time.millis(100), .Count) }
+            if s.toast is .Some(t) { sh.every("toast${s.toasts}", std.time.millis(if t.good { 4000 } else { 9000 }), .Quiet) }
+        }, |_id, s, mut v| draw(s, mut v), on) {
+            if work.step(mut s) { r.invalidate(ui.app.MAIN) }
+            if s.copy != "" {
+                r.with_window(ui.app.MAIN) { mut w => let _ = w.clipboard_write(s.copy) }
+                s.copy = ""
+            }
+        }
+        0
+    }
+}
+
+/// Runs one job at a time beside the window, which never waits for it.
+/// Only `still`, a run that draws a picture for a test, waits: its clock does not.
+linear struct Work { engine: Engine, still: bool, now: Vec<Doing> }
+linear struct Doing { job: Job, thread: std.sys.Thread<Answer> }
+struct Call { engine: Engine, args: Vec<str> }
+
+/// Takes in the job that is done and starts the next one. Says whether something changed.
+fn Work.step(mut w: Work, mut s: State) -> bool needs { std.sys.Threads, std.sys.Process } {
+    let done = w.now.len() > 0 && std.sys.Thread.is_finished(w.now[0].thread)
+    if done { if w.now.try_pop() is .Some(d) {
+        let Doing { job, thread } = move d
+        s.busy = .None
+        s.finish(job, std.sys.Thread.join(move thread))
+    } }
+    if s.busy is .Some(_) { return done }
+    if s.todo.try_remove(0) is .Some(job) {
+        if w.still { s.finish(job, w.engine.run(job.args)); return true }
+        let call = Call { engine: w.engine.clone(), args: job.args.clone() }
+        match std.sys.Thread.spawn(move call, { move c => c.engine.run(c.args) }) {
+            .Ok(thread) => { s.busy = .Some(job.kind); w.now.push_linear(Doing { job, thread: move thread }) }
+            .Err(_) => s.finish(job, Answer { ok: false, text: "The computer is too busy. Try again." })
+        }
+        return true
+    }
+    done
+}
+
+/// Waits a moment for the first answer: opening the window takes about as long.
+fn Work.first(mut w: Work, mut s: State) needs { std.sys.Threads, std.sys.Process, std.sys.Clock } {
+    for _ in 0..30u64 { if w.step(mut s) { return }; std.sys.Clock.sleep(std.time.millis(10)) }
+}
+
+/// What a picture for a test shows: `--show chats`, `--show add` and so on.
+fn State.pose(mut s: State, args: Vec<str>) {
+    let cmds = ui.Cmds.new<Msg>()
+    for i in 1..args.len() {
+        if args[i - 1] != "--show" { continue }
+        let msg: Msg = if args[i] == "chats" { .Go(.Chats) } else if args[i] == "usage" { .Go(.Usage) } else if args[i] == "activity" { .Go(.Activity) }
+            else if args[i] == "settings" { .Go(.Settings) } else if args[i] == "add" { .Open(.Add) } else if args[i] == "tidy" { .Open(.Tidy) }
+            else if args[i] == "account" { .Open(.Account(0)) } else if args[i] == "chat" { .Open(.Chat(0)) }
+            else if args[i] == "switch" { .Use(1) } else if args[i] == "undo" { .Undo } else { .Refresh }
+        on(mut s, move msg, mut cmds)
+    }
+}
+
+/// Closing the window lets the job under way come to its end.
+fn Work.close(move w: Work) {
+    let Work { now, .. } = move w
+    for d in move now { let Doing { thread, .. } = move d; let _ = std.sys.Thread.join(move thread) }
+}

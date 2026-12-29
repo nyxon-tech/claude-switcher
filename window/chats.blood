@@ -1,0 +1,120 @@
+/// Every chat of every account in one list, to search and to carry from one account to another.
+namespace switcher
+
+const CHAT: f32 = 56.0
+
+/// The colour an account's chats are marked with: the one of its card.
+fn State.ink_of(s: State, list: u64) -> ui.Color {
+    for i in 0..s.now.accounts.len() {
+        if s.now.accounts[i].name == s.now.lists[list].label { return rgb(PAINTS[paint_of(i)].dot, 1.0) }
+    }
+    rgb(0x8e8e93, 1.0)
+}
+
+/// One dot for every account that has the chat, up to four.
+const DOTS: u64 = 4
+fn dots_wide(c: Chat) -> f32 {
+    let n = c.lists.len()
+    if n > DOTS { 4.0 * 12.0 + 18.0 } else { n.to_f32() * 12.0 }
+}
+fn dots(mut v: ui.View<Msg>, s: State, c: Chat, k: Look) {
+    v.row("dots", ui.Box { w: .Fixed(dots_wide(c)), gap: 3.0, align: .Center, justify: .End }) { mut v =>
+        for n in 0..c.lists.len() { if n < DOTS { dot(mut v, "d${n}", s.ink_of(c.lists[n]), k) } }
+        if c.lists.len() > DOTS { v.text("n", "+${c.lists.len() - DOTS}", words(mut v, k.soft, 11.0, TEXT_MEDIUM)) }
+    }
+}
+
+/// A thin edge keeps it apart from glass of its own colour.
+fn dot(mut v: ui.View<Msg>, key: str, ink: ui.Color, k: Look) {
+    let edge = if k.glass && !k.light { 1.25 } else { 0.0 }
+    v.rect(key, ui.Box { w: .Fixed(9.0), h: .Fixed(9.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(ink), border_w: edge, border: .Some(rgb(0xffffff, 0.9)) }) })
+    v.decorative()
+}
+
+fn chats(s: State, k: Look, mut v: ui.View<Msg>) {
+    let found = s.found()
+    page(mut v, "chats", "Chats", k, k.h) { mut v =>
+        v.col("bar", ui.Box { gap: 12.0, pad: ui.Insets { left: 12.0, top: 12.0, right: 12.0, bottom: 10.0 } }) { mut v =>
+            v.stack("search", ui.Box {}) { mut v =>
+                field(mut v, "find", "Search", s.find, k, 38.0) { move t => .Find(move t) }
+                v.col("i", ui.Box { style: at(mut v, 13.0, 11.0) }) { mut v => icon(mut v, .Search, 18.0, k.soft) }
+            }
+            if s.now.lists.len() > 1 { owners(s, k, mut v) }
+        }
+        hair(mut v, "h", k)
+        if found.len() == 0 {
+            nothing(mut v, k, if s.now.chats.len() == 0 { "No chats yet" } else { "Nothing found" })
+        } else {
+            v.scroll("list", ui.Box { h: .Fill }) { mut v =>
+                let most = if found.len() < s.rows { found.len() } else { s.rows }
+                for n in 0..most { chat(s, found[n], k, mut v) }
+                if most < found.len() {
+                    v.col("more", ui.Box { pad: ui.Insets.xy(16.0, 12.0) }) { mut v => button(mut v, "b", "Show ${found.len() - most} more", .Plain, true, k, .More) }
+                }
+            }
+        }
+    }
+    knob(mut v, "tidy", "Tidy up chats", .More, k, k.left + k.col - KNOB, 15.0, .Open(.Tidy))
+}
+
+/// Whose chats are shown. When the names do not fit side by side, only the one chosen is
+/// written out and the others are their colours.
+fn owners(s: State, k: Look, mut v: ui.View<Msg>) {
+    let f = font(13.0, TEXT_MEDIUM)
+    let room = k.col - 24.0
+    let all: f32 = 44.0
+    let sum = all
+    let count: f32 = 0.0
+    for l in s.now.lists { if l.chats > 0 { sum += least(v.measure_text(l.label, f), 130.0) + 45.0; count += 1.0 } }
+    let short = sum > room
+    let named = if s.only is .Some(i) { least(v.measure_text(s.now.lists[i].label, f), 100.0) + 39.0 } else { 0.0 }
+    let each = if named > 0.0 { (room - all - named - 6.0) / most(count - 1.0, 1.0) } else { (room - all) / most(count, 1.0) }
+    v.row("owners", ui.Box { gap: 6.0 }) { mut v =>
+        chip(mut v, "all", "All", s.only == .None, .None, .Hug, k, .Only(.None))
+        for i in 0..s.now.lists.len() {
+            let l = s.now.lists[i]
+            let on = s.only == .Some(i)
+            let w: ui.Sizing = if short && !on { .Fixed(most(least(each - 6.0, 34.0), 14.0)) } else { .Hug }
+            if l.chats > 0 { chip(mut v, "o${i}", l.label, on, .Some(s.ink_of(i)), w, k, .Only(.Some(i))) }
+        }
+    }
+}
+
+fn chip(mut v: ui.View<Msg>, key: str, label: str, on: bool, mark: Option<ui.Color>, w: ui.Sizing, k: Look, msg: Msg) {
+    let fill = if on { k.ink } else { k.veil(0.12) }
+    let ink = if on { rgb(if k.light { 0xffffff } else { 0x10121c }, 1.0) } else { k.ink }
+    let named = w == .Hug
+    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(fill), hover_bg: .Some(if on { fill } else { k.veil(0.18) }), pad: ui.Insets.xy(if named { 12.0 } else { 0.0 }, 0.0) })
+    v.row(key, ui.Box { w, h: .Fixed(28.0), gap: 6.0, style: st, align: .Center, justify: .Center }) { mut v =>
+        v.on_click(msg.clone())
+        v.describe_radio(on)
+        if mark is .Some(c) { dot(mut v, "d", c, k) }
+        if named { line(mut v, "t", label, ink, 13.0, TEXT_MEDIUM, 130.0) } else { v.describe_click_label(label) }
+    }
+}
+
+fn chat(s: State, i: u64, k: Look, mut v: ui.View<Msg>) {
+    let c = s.now.chats[i]
+    let st = v.style(ui.Style { pad: ui.Insets.xy(18.0, 0.0), hover_bg: .Some(k.over), pressed_bg: .Some(k.press) })
+    let w = k.col - 48.0 - dots_wide(c)
+    v.row(c.id, ui.Box { h: .Fixed(CHAT), style: st, align: .Center, gap: 12.0 }) { mut v =>
+        v.on_click(.Open(.Chat(i)))
+        v.col("w", ui.Box { w: .Fill }) { mut v =>
+            line(mut v, "t", c.title, if c.faded || c.lost { k.soft } else { k.ink }, 14.0, TEXT_MEDIUM, w)
+            line(mut v, "s", about(c), k.soft, 12.0, TEXT, w)
+        }
+        dots(mut v, s, c, k)
+    }
+}
+
+fn about(c: Chat) -> str {
+    let out = if c.project == "" { c.when.clone() } else { "${c.project} · ${c.when}" }
+    if c.lost { "${out} · history gone" } else if c.faded { "${out} · archived" } else { out }
+}
+
+fn nothing(mut v: ui.View<Msg>, k: Look, text: str) {
+    v.col("nothing", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
+        v.text("t", text, words(mut v, k.soft, 15.0, TEXT_MEDIUM))
+        v.describe_live_polite()
+    }
+}

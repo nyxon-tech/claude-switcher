@@ -1,0 +1,158 @@
+/// Small parts the screens are made of.
+namespace switcher
+
+const TOP: f32 = -1.5707964
+const ROUND: f32 = 6.2831855
+
+/// A ring that is `left` full, of 0 to 1.
+fn ring(mut v: ui.View<Msg>, key: str, left: f32, size: f32, wide: f32, ink: ui.Color) {
+    let x = v.spring(key, left, motion.DRIFT)
+    v.canvas_static(key, ui.Size { w: size, h: size }) { mut c =>
+        let mid = ui.canvas.Pt.new(size * 0.5, size * 0.5)
+        let r = (size - wide) * 0.5
+        c.arc(mid, r, TOP, TOP + ROUND, ui.canvas.StrokeStyle { width: wide, ink: ink.with_alpha(0.24) })
+        c.ring(mid, r, TOP, TOP + ROUND, x, ui.canvas.StrokeStyle { width: wide, ink, caps: ui.CAP_ROUND })
+    }
+    v.decorative()
+}
+
+/// Turns while something is under way. The GPU turns it: nothing is drawn anew.
+fn spinner(mut v: ui.View<Msg>, size: f32, ink: ui.Color) {
+    v.canvas("spin", ui.Size { w: size, h: size }) { mut c, _now =>
+        let mid = ui.canvas.Pt.new(size * 0.5, size * 0.5)
+        c.arc(mid, size * 0.5 - 1.2, TOP, TOP + 4.4, ui.canvas.StrokeStyle { width: 2.0, ink, caps: ui.CAP_ROUND, drift: .Spin(5.6) })
+    }
+    v.decorative()
+}
+
+@derive(Copy, Eq) enum Icon { Plus, Gear, Back, More, Next, Search, Close }
+
+/// A line between two points given from the middle `m` of an icon.
+fn stroke(mut c: ui.canvas.Ctx, m: f32, st: ui.canvas.StrokeStyle, x0: f32, y0: f32, x1: f32, y1: f32) {
+    c.line(ui.canvas.Pt.new(m + x0, m + y0), ui.canvas.Pt.new(m + x1, m + y1), st)
+}
+
+fn icon(mut v: ui.View<Msg>, what: Icon, size: f32, ink: ui.Color) {
+    v.canvas_static("icon", ui.Size { w: size, h: size }) { mut c =>
+        let m = size * 0.5
+        let st = ui.canvas.StrokeStyle { width: 2.0, ink, caps: ui.CAP_ROUND }
+        match what {
+            .Plus => { stroke(mut c, m, st, 0.0, -6.5, 0.0, 6.5); stroke(mut c, m, st, -6.5, 0.0, 6.5, 0.0) }
+            .Back => { stroke(mut c, m, st, 2.5, -6.0, -3.5, 0.0); stroke(mut c, m, st, -3.5, 0.0, 2.5, 6.0) }
+            .Next => { stroke(mut c, m, st, -2.0, -4.6, 2.6, 0.0); stroke(mut c, m, st, 2.6, 0.0, -2.0, 4.6) }
+            .Close => { stroke(mut c, m, st, -4.5, -4.5, 4.5, 4.5); stroke(mut c, m, st, 4.5, -4.5, -4.5, 4.5) }
+            .Search => { c.arc(ui.canvas.Pt.new(m - 1.2, m - 1.2), 4.6, 0.0, ROUND, st); stroke(mut c, m, st, 2.4, 2.4, 5.6, 5.6) }
+            .More => for i in 0..3u64 {
+                let x = m + (i.to_f32() - 1.0) * 5.0
+                c.arc(ui.canvas.Pt.new(x, m), 0.7, 0.0, ROUND, ui.canvas.StrokeStyle { width: 1.6, ink })
+            }
+            .Gear => {
+                // Two sliders: settings, without a cog that blurs at this size.
+                stroke(mut c, m, st, -6.5, -3.2, 0.6, -3.2); stroke(mut c, m, st, 5.4, -3.2, 6.5, -3.2)
+                stroke(mut c, m, st, -6.5, 3.2, -5.4, 3.2); stroke(mut c, m, st, -0.6, 3.2, 6.5, 3.2)
+                c.arc(ui.canvas.Pt.new(m + 3.0, m - 3.2), 2.3, 0.0, ROUND, ui.canvas.StrokeStyle { width: 1.8, ink })
+                c.arc(ui.canvas.Pt.new(m - 3.0, m + 3.2), 2.3, 0.0, ROUND, ui.canvas.StrokeStyle { width: 1.8, ink })
+            }
+        }
+    }
+    v.decorative()
+}
+
+const KNOB: f32 = 38.0
+/// A round button on a piece of its own.
+fn knob(mut v: ui.View<Msg>, key: str, label: str, what: Icon, k: Look, x: f32, y: f32, msg: Msg) {
+    pane(mut v, key, k, Place { x, y, w: KNOB, h: KNOB, r: KNOB * 0.5 }, .Button) { mut v =>
+        let st = v.style(ui.Style { corners: .Circle, hover_bg: .Some(k.over), pressed_bg: .Some(k.press) })
+        v.stack("hit", ui.Box { w: .Fixed(KNOB), h: .Fixed(KNOB), style: st }) { mut v =>
+            v.on_click(msg.clone())
+            v.describe_click_label(label)
+            icon(mut v, what, KNOB, k.ink)
+        }
+    }
+}
+
+/// On or off, green when on.
+fn toggle(mut v: ui.View<Msg>, on: bool, k: Look) {
+    let x = v.spring("on", if on { 1.0 } else { 0.0 }, motion.GLIDE)
+    let track = v.style(ui.Style { corners: .Capsule, bg: .Some(k.ink.with_alpha(0.22).mix_srgb(rgb(GREEN, 1.0), x)), pad: ui.Insets { left: 2.0 + x * 16.0, top: 2.0, right: 0.0, bottom: 2.0 } })
+    let thumb = v.style(ui.Style { corners: .Capsule, bg: .Some(rgb(0xffffff, 1.0)), shadow_blur: 5.0, shadow_dy: 2.0, shadow_alpha: 0.25 })
+    v.row("toggle", ui.Box { w: .Fixed(46.0), h: .Fixed(26.0), style: track }) { mut v =>
+        v.rect("thumb", ui.Box { w: .Fixed(26.0), h: .Fixed(22.0), style: thumb })
+    }
+    v.decorative()
+}
+
+/// `text` as far as it fits into `w`, with an ellipsis where it was cut.
+fn fit(mut v: ui.View<Msg>, text: str, f: ui.Font, w: f32) -> str {
+    if v.measure_text(text, f) <= w { return text.clone() }
+    let lo: u64 = 0
+    let hi = text.len
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2
+        if v.measure_text("${text[0..edge(text, mid)]}…", f) <= w { lo = mid } else { hi = mid }
+    }
+    "${std.text.trim_end(text[0..edge(text, lo)])}…"
+}
+
+/// The last place at or before `i` where `text` can be cut without splitting a character.
+fn edge(text: str, i: u64) -> u64 {
+    let at = i
+    while at > 0 && at < text.len && text.byte(at) & 0xc0 == 0x80 { at -= 1 }
+    at
+}
+
+/// One line of text a person wrote, cut to `w`. It gets more height than Latin letters need:
+/// Persian and Arabic ones reach further down.
+fn line(mut v: ui.View<Msg>, key: str, text: str, ink: ui.Color, size: f32, face: u8, w: f32) {
+    let shown = fit(mut v, text, font(size, face), w)
+    let st = v.style(ui.Style { color: .Some(ink), font: font(size, face), text_trim: .Cap })
+    v.text_box(key, shown, .Hug, .Fixed(size * 1.6), st)
+}
+
+/// A hairline between two rows.
+fn hair(mut v: ui.View<Msg>, key: str, k: Look) {
+    v.row(key, ui.Box { pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+        v.rect("l", ui.Box { h: .Fixed(1.0), style: v.style(ui.Style { bg: .Some(k.line) }) })
+    }
+}
+
+const ROW: f32 = 44.0
+/// A row that leads somewhere: what it is, a word on it and a chevron.
+fn leads(mut v: ui.View<Msg>, key: str, title: str, value: str, k: Look, w: f32, msg: Msg) {
+    let st = v.style(ui.Style { pad: ui.Insets.xy(18.0, 0.0), hover_bg: .Some(k.over), pressed_bg: .Some(k.press) })
+    v.row(key, ui.Box { h: .Fixed(ROW), style: st, align: .Center, gap: 8.0 }) { mut v =>
+        v.on_click(msg.clone())
+        v.text("t", title, words(mut v, k.ink, 14.0, TEXT_MEDIUM))
+        v.space()
+        line(mut v, "n", value, k.soft, 14.0, TEXT, w * 0.5)
+        v.stack("go", ui.Box { w: .Fixed(10.0), h: .Fixed(14.0) }) { mut v => icon(mut v, .Next, 14.0, k.soft) }
+    }
+}
+
+@derive(Copy, Eq) enum Weight { Main, Plain, Harm }
+
+/// A button with words on it.
+fn button(mut v: ui.View<Msg>, key: str, label: str, how: Weight, ready: bool, k: Look, msg: Msg) {
+    let main = how == .Main
+    let fill = if !main { k.veil(0.12) } else if k.glass && !k.light { rgb(0xffffff, 0.94) } else { rgb(0x0a5fd8, 1.0) }
+    let ink = if main { if k.glass && !k.light { rgb(0x10121c, 1.0) } else { rgb(0xffffff, 1.0) } }
+        else if how == .Harm { rgb(if k.light { 0xc4161c } else { 0xffa6a8 }, 1.0) } else { k.ink }
+    let press = fill.mix_srgb(if main { rgb(0x000000, 1.0) } else { k.ink }, 0.16)
+    let st = v.style(ui.Style {
+        corners: .Capsule, bg: .Some(fill), hover_bg: .Some(fill.mix_srgb(press, 0.5)), pressed_bg: .Some(press), opacity: if ready { 1.0 } else { 0.4 }
+    })
+    v.row(key, ui.Box { h: .Fixed(40.0), style: st, align: .Center, justify: .Center }) { mut v =>
+        if ready { v.on_click(msg.clone()) }
+        v.text("t", label, words(mut v, ink, 14.0, TEXT_SEMI))
+    }
+}
+
+/// A field for one line of text.
+fn field(mut v: ui.View<Msg>, key: str, label: str, value: str, k: Look, left: f32, send: |move str| -> Msg) {
+    let f = font(15.0, TEXT)
+    let st = v.style(ui.Style {
+        corners: .Capsule, bg: .Some(k.veil(0.10)), color: if value == "" { .Some(k.soft) } else { .Some(k.ink) }, font: f
+        caret_ink: .Some(k.ink), pad: ui.Insets { left, top: 0.0, right: 16.0, bottom: 0.0 }
+    })
+    v.field(key, label, value, ui.FieldSpec { h: .Fixed(40.0), font: .Some(f), style: st }, send)
+}

@@ -1,0 +1,205 @@
+/// The pages behind the accounts: how much was used, what was changed, and the settings.
+namespace switcher
+
+/// A page: the way back, its name, and one panel that holds everything, as tall as what is in it.
+fn page(mut v: ui.View<Msg>, key: str, name: str, k: Look, tall: f32, body: |mut ui.View<Msg>| -> ()) {
+    let x = k.left
+    title(mut v, name, k, x + KNOB + 14.0)
+    knob(mut v, "back", "Back to the accounts", .Back, k, x, 15.0, .Back)
+    let r: f32 = if k.glass { 26.0 } else { 16.0 }
+    pane(mut v, key, k, Place { x, y: HEAD + 4.0, w: k.col, h: least(tall, k.h - HEAD - 4.0 - SIDE), r }, .Group) { mut v =>
+        v.col("page", ui.Box { h: .Fill }) { mut v => body(mut v) }
+    }
+}
+
+fn caption(mut v: ui.View<Msg>, key: str, text: str, k: Look) {
+    v.col(key, ui.Box { pad: ui.Insets { left: 18.0, top: 18.0, right: 18.0, bottom: 6.0 } }) { mut v =>
+        v.text("t", text, words(mut v, k.soft, 13.0, TEXT_MEDIUM))
+        v.describe_heading()
+    }
+}
+
+/// The first blue that is read well on this look, for the charts.
+fn Look.accent(k: Look) -> ui.Color { rgb(if k.light { 0x0a5fd8 } else if k.glass { 0xffffff } else { 0x4c9dff }, 1.0) }
+
+const CHART: f32 = 96.0
+fn usage(s: State, k: Look, mut v: ui.View<Msg>) {
+    page(mut v, "usage", "Usage", k, k.h) { mut v =>
+        if s.usage is .Some(u) {
+            // Grows once, when the numbers arrive.
+            let grown = v.spring("grown", 1.0, motion.DRIFT)
+            v.scroll("all", ui.Box { h: .Fill }) { mut v =>
+                v.col("sum", ui.Box { gap: 2.0, pad: ui.Insets { left: 18.0, top: 18.0, right: 18.0, bottom: 0.0 } }) { mut v =>
+                    v.text("big", u.total, words(mut v, k.ink, 34.0, DISPLAY))
+                    v.text("small", "tokens in ${u.sessions}", words(mut v, k.soft, 13.0, TEXT_MEDIUM))
+                }
+                caption(mut v, "month", "Last 30 days", k)
+                if u.days.len() > 0 { chart(u.days, k, grown, mut v) }
+                if u.models.len() > 0 { caption(mut v, "models", "Models", k); shares(u.models, "m", k, grown, mut v) }
+                if u.projects.len() > 0 { caption(mut v, "projects", "Projects", k); shares(u.projects, "p", k, grown, mut v) }
+                v.rect("end", ui.Box { h: .Fixed(16.0) })
+            }
+        } else {
+            v.col("wait", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v => spinner(mut v, 24.0, k.soft) }
+        }
+    }
+}
+
+/// Thirty days of output. The one under the pointer says what it was, below the bars.
+fn chart(days: Vec<Share>, k: Look, grown: f32, mut v: ui.View<Msg>) {
+    let ink = k.accent()
+    let picked: Option<u64> = .None
+    v.row("days", ui.Box { h: .Fixed(CHART), align: .End, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+        for i in 0..days.len() {
+            // The bars rise one after the other, from the left.
+            let up = soften(grown * 1.6 - i.to_f32() / days.len().to_f32() * 0.6)
+            let h = most(3.0, days[i].share.to_f32() * (CHART - 4.0) * up)
+            v.col("d${i}", ui.Box { w: .Fill, h: .Fill, justify: .End, pad: ui.Insets.xy(1.5, 0.0) }) { mut v =>
+                let here = v.hover_within(v.scope_id())
+                if here { picked = .Some(i) }
+                let bright: f32 = if days[i].share == 0.0 { 0.22 } else if here { 1.0 } else { 0.78 }
+                v.rect("b", ui.Box { h: .Fixed(h), style: v.style(ui.Style { radius: 2.5, bg: .Some(ink.with_alpha(bright)) }) })
+                v.describe_image("${days[i].name}: ${days[i].amount}")
+            }
+        }
+    }
+    v.row("ends", ui.Box { pad: ui.Insets { left: 19.0, top: 8.0, right: 19.0, bottom: 0.0 } }) { mut v =>
+        if picked is .Some(i) {
+            v.space()
+            v.text("p", "${days[i].name}: ${days[i].amount}", words(mut v, k.ink, 12.0, TEXT_MEDIUM))
+            v.space()
+        } else {
+            v.text("a", days[0].name, words(mut v, k.soft, 12.0, TEXT))
+            v.space()
+            v.text("b", "Today", words(mut v, k.soft, 12.0, TEXT))
+        }
+    }
+}
+
+fn shares(all: Vec<Share>, key: str, k: Look, grown: f32, mut v: ui.View<Msg>) {
+    v.col(key, ui.Box { gap: 14.0, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
+        for i in 0..all.len() {
+            v.col("s${i}", ui.Box { gap: 6.0 }) { mut v =>
+                v.row("w", ui.Box { gap: 8.0 }) { mut v =>
+                    line(mut v, "n", all[i].name, k.ink, 14.0, TEXT_MEDIUM, k.col - 100.0)
+                    v.space()
+                    v.text("a", all[i].amount, words(mut v, k.soft, 14.0, TEXT))
+                }
+                v.stack("bar", ui.Box { h: .Fixed(6.0) }) { mut v =>
+                    v.rect("t", ui.Box { h: .Fixed(6.0), style: v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.12)) }) })
+                    let w = most(6.0, (k.col - 36.0) * all[i].share.to_f32() * grown)
+                    v.rect("f", ui.Box { w: .Fixed(w), h: .Fixed(6.0), style: v.style(ui.Style { corners: .Capsule, bg: .Some(k.accent()) }) })
+                }
+                v.decorative()
+            }
+        }
+    }
+}
+
+fn activity(s: State, k: Look, mut v: ui.View<Msg>) {
+    let next = s.undoable()
+    page(mut v, "activity", "Activity", k, if s.now.changes.len() == 0 { 160.0 } else { s.now.changes.len().to_f32() * 61.0 }) { mut v =>
+        if s.now.changes.len() == 0 { nothing(mut v, k, "Nothing changed yet") } else {
+            v.scroll("all", ui.Box { h: .Fill }) { mut v =>
+                for i in 0..s.now.changes.len() {
+                    let c = s.now.changes[i]
+                    let undo = next == .Some(i)
+                    if i > 0 { hair(mut v, "h${i}", k) }
+                    v.row("c${i}", ui.Box { h: .Fixed(60.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+                        v.col("w", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                            line(mut v, "t", c.summary, if c.undone { k.soft } else { k.ink }, 13.0, TEXT_MEDIUM, k.col - if undo { 112.0 } else { 36.0 })
+                            v.text("s", if c.undone { "${c.when} · undone" } else if undo && s.now.running { "${c.when} · undoing restarts Claude" } else { c.when.clone() }, words(mut v, k.soft, 12.0, TEXT))
+                        }
+                        if undo { small(mut v, "undo", "Undo", !s.at_work(), k, .Undo) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn settings(s: State, k: Look, mut v: ui.View<Msg>) {
+    page(mut v, "settings", "Settings", k, 456.0) { mut v =>
+        v.scroll("all", ui.Box { h: .Fill }) { mut v =>
+            caption(mut v, "theme", "Theme", k)
+            v.row("themes", ui.Box { gap: 12.0, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
+                let w = (k.col - 48.0) * 0.5
+                theme(mut v, "glass", "Liquid Glass", s, k, w)
+                theme(mut v, "cards", "Colour cards", s, k, w)
+            }
+            caption(mut v, "look", "Appearance", k)
+            v.col("seg", ui.Box { pad: ui.Insets.xy(18.0, 4.0) }) { mut v => segments(s, k, mut v) }
+            caption(mut v, "mod", "Button inside Claude", k)
+            v.col("m", ui.Box { gap: 12.0, pad: ui.Insets { left: 18.0, top: 0.0, right: 18.0, bottom: 14.0 } }) { mut v =>
+                v.text("t", "Switch accounts from Claude’s own window. Copy the line, paste it into Claude Code and press Enter.", words(mut v, k.ink, 14.0, TEXT))
+                button(mut v, "copy", "Copy the line", .Plain, true, k, .Mod)
+            }
+            hair(mut v, "h", k)
+            v.row("v", ui.Box { h: .Fixed(ROW), align: .Center, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+                v.text("t", "Version", words(mut v, k.ink, 14.0, TEXT_MEDIUM))
+                v.space()
+                v.text("n", s.now.version, words(mut v, k.soft, 14.0, TEXT))
+            }
+        }
+    }
+}
+
+/// A theme as a small picture of itself, with a ring around the one in use.
+fn theme(mut v: ui.View<Msg>, name: str, label: str, s: State, k: Look, w: f32) {
+    let on = s.now.theme == name
+    let r: f32 = 16.0
+    let h: f32 = 92.0
+    let size = ui.Box { w: .Fixed(w), h: .Fixed(h) }
+    let ringed = v.spring(name, if on { 1.0 } else { 0.0 }, motion.GLIDE)
+    v.col("theme-${name}", ui.Box { w: .Fixed(w), gap: 8.0, align: .Center }) { mut v =>
+        v.on_click(.Theme(name.clone()))
+        v.describe_radio(on)
+        v.stack("p", size) { mut v =>
+            v.stack("in", ui.Box { style: v.style(ui.Style { radius: r, clip_children: true }), ..size }) { mut v =>
+                if name == "glass" {
+                    let small = Sky.new(ui.Size { w, h })
+                    small.add(PAINTS[paint_of(s.shown)], 1.0, k.light, ui.Size { w, h })
+                    small.draw(w, 24, 14, mut v)
+                } else {
+                    v.rect("g", ui.Box { style: v.style(ui.Style { bg: .Some(rgb(if k.light { 0xe4e4ea } else { 0x121214 }, 1.0)) }), ..size })
+                }
+                for i in 0..3u64 {
+                    let y = 12.0 + if i == 0 { 0.0 } else { 32.0 + (i.to_f32() - 1.0) * 17.0 }
+                    let tall: f32 = if i == 0 { 28.0 } else { 13.0 }
+                    let paint = PAINTS[paint_of(i)]
+                    let st = if name == "glass" { ui.Style { radius: least(tall * 0.5, 9.0), bg: .Some(rgb(0xffffff, 0.30)), border_w: 1.0, border: .Some(rgb(0xffffff, 0.75)) } }
+                        else { ui.Style { radius: 5.0, bg: .Some(rgb(paint.a, 1.0)), gradient: .Some(ui.Gradient { from: rgb(paint.a, 1.0), to: rgb(paint.b, 1.0) }) } }
+                    v.col("c${i}", ui.Box { w: .Fixed(w - 14.0), style: at(mut v, 14.0, y) }) { mut v => v.rect("r", ui.Box { h: .Fixed(tall), style: v.style(st) }) }
+                }
+            }
+            let st = v.style(ui.Style { radius: r, border_w: 1.0 + 1.5 * ringed, border: .Some(k.ink.with_alpha(0.22 + 0.78 * ringed)) })
+            v.rect("ring", ui.Box { style: st, ..size })
+        }
+        v.text("l", label, words(mut v, if on { k.ink } else { k.soft }, 13.0, TEXT_MEDIUM))
+    }
+}
+
+/// Auto, light or dark, on a thumb that glides to the one chosen.
+fn segments(s: State, k: Look, mut v: ui.View<Msg>) {
+    let names = ["auto", "light", "dark"]
+    let labels = ["Auto", "Light", "Dark"]
+    let on: u64 = 0
+    for i in 0..3u64 { if s.now.look == names[i] { on = i } }
+    let w = (k.col - 36.0 - 6.0) / 3.0
+    let x = v.spring("seg", on.to_f32(), motion.GLIDE)
+    v.stack("track", ui.Box { h: .Fixed(38.0), style: v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.10)) }) }) { mut v =>
+        v.col("t", ui.Box { style: at(mut v, 3.0 + x * w, 3.0) }) { mut v =>
+            let st = v.style(ui.Style { corners: .Capsule, bg: .Some(if k.light { rgb(0xffffff, 1.0) } else { rgb(0xffffff, 0.24) }), shadow_blur: 6.0, shadow_dy: 2.0, shadow_alpha: 0.14 })
+            v.rect("thumb", ui.Box { w: .Fixed(w), h: .Fixed(32.0), style: st })
+        }
+        v.row("n", ui.Box { h: .Fill, pad: ui.Insets.xy(3.0, 0.0) }) { mut v =>
+            for i in 0..3u64 {
+                v.row(names[i], ui.Box { w: .Fixed(w), h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(.Look(names[i].clone()))
+                    v.describe_radio(i == on)
+                    v.text("t", labels[i], words(mut v, k.ink, 14.0, TEXT_MEDIUM))
+                }
+            }
+        }
+    }
+}
