@@ -1,24 +1,34 @@
 # Architecture
 
-Claude Switcher is one Go binary. It switches Claude Desktop between saved accounts and manages
-the Code-tab chats of every account. It only touches files on this machine and makes no network
-requests, except `update` and a once-a-day release check that you can turn off.
+Claude Switcher is a Go program that switches Claude Desktop between saved accounts and manages the
+Code-tab chats of every account. It is the only part that reads or writes anything of Claude's, and the
+terminal app is built into it. The window (`window/`, written in Blood) and the button inside Claude
+(`mod/`, a plugin for Claude Code) run it with `--json` and draw what it answers.
+
+It only touches files on this machine. It asks GitHub for the latest release once a day, which can be
+turned off, and downloads from there for `update` and for the window; both check the release's
+`checksums.txt`.
 
 ```
 cmd/claude-switcher        main: builds the CLI and runs it
 internal/platform          where Claude Desktop lives on each OS, its processes, quit and launch
 internal/claude            Desktop's chat records ("cards") and chat lists ("spaces")
 internal/transcript        Claude Code transcripts: metadata, messages, export, usage
-internal/store             our own state: saved logins, current profile, journal, settings
+internal/store             our own state: saved logins, current profile, journal, limits, settings
+internal/files             how files are written and swapped: whole or not at all
 internal/ops               every action (switch, copy, rescue, undo...). The only writer of Claude data
 internal/rtl               right-to-left user data in terminals: letter joining and right-to-left order
 internal/i18n              the English catalogs of every text, numbers, dates, relative time
 internal/ui                theme, brand, layout helpers and the full-screen app (Bubble Tea)
+internal/update            finds, checks and installs a release, and the window that comes with it
 internal/cli               commands (Cobra + Fang); every UI action is also a command
+window                     the window, in Blood
+mod                        the plugin for Claude Code: a line above the prompt, and /switch
 ```
 
 Dependencies point downwards only: `cli` and `ui` use `ops`; `ops` uses `platform`, `claude`,
-`transcript` and `store`; `claude` uses `transcript`; `rtl` and `i18n` use nothing of ours.
+`transcript` and `store`; `claude` uses `transcript`; `rtl` and `i18n` use nothing of ours. `window`
+and `mod` import nothing: the command line is all they know.
 
 ## Data on disk
 
@@ -28,7 +38,7 @@ Dependencies point downwards only: `cli` and `ui` use `ops`; `ops` uses `platfor
 | Chat lists | `<data>/claude-code-sessions/<accountUuid>/<orgUuid>/local_<uuid>.json` (one card per chat), `deleted_<cliSessionId>` tombstones |
 | Transcripts | `~/.claude/projects/<slug>/<cliSessionId>.jsonl` (or `$CLAUDE_CONFIG_DIR/projects`), shared by every account |
 | Signed-in account | `<data>/config.json` key `lastKnownAccountUuid` |
-| Our vault | `~/.claude-instances/` (same layout as v2): `<profile>/` login snapshot + `_account`, `_current_profile`, `_journal/<stamp>/journal.json`, `settings.json`, `cache/` |
+| Our vault | `~/.claude-instances/` (same layout as v2): `<profile>/` login snapshot + `_account`, `_current_profile`, `_journal/<stamp>/journal.json`, `settings.json`, `cache/`, and since v4 `<profile>/_colour`, `_archived.json`, `_limits/<accountUuid>.json`, `_background.json` (how the last switch from inside Claude went) and `_lock` |
 
 Login items swapped per profile (missing ones are skipped): `config.json`, `Preferences`, `DIPS`,
 `DIPS-wal`, `SharedStorage`, `SharedStorage-wal`, `InterestGroups`, `InterestGroups-wal`, `Cookies`,
@@ -69,6 +79,37 @@ Never touched: `Local State` (holds the cookie encryption key), `claude_desktop_
    conhost, VS Code) and leaves it alone in terminals that can (macOS Terminal, iTerm2 3.7+,
    Konsole).
 
+## The window
+
+`_window` prints everything the window shows as one JSON snapshot, in finished words, so a time or a
+count reads the same everywhere; `_window-usage` prints the usage page. Every press runs an ordinary
+command and then reads the snapshot again. `windowProtocol` goes up when a window from another release
+could misread it.
+
+```
+state.blood        what is shown and how each message changes it; no side effects, so tests run it
+engine.blood       finds and runs claude-switcher, reads its answers
+main.blood         the loop: one job at a time on a thread of its own, the window never waits
+look.blood         colours, type, springs; Look is the theme as the pages see it
+glass.blood        Liquid Glass, see below
+pane.blood         panels of either theme
+rtl.blood          Persian and Arabic, joined and ordered as internal/rtl does it, on the same test lines
+accounts, chats, pages, sheets, parts        the screens
+```
+
+**Glass.** Behind everything hangs a picture of five soft discs of light, worked out from a formula. A
+piece of glass is a mesh of triangles that asks the same formula again, at points pushed outward near
+its rim, the way a thick curved edge bends what lies behind it. So nothing is read back from the
+screen, and it looks the same on every system. Glass never lies on glass. With *reduce
+transparency* on it turns nearly solid; with *reduce motion* on the springs are gone.
+
+**Motion** is springs throughout, so everything can be interrupted and goes on from where it is. The
+two edges of a card have springs of their own, which is why it stretches on its way.
+
+`scripts/window-pictures.sh` draws every page in both themes, light and dark. CI does that on Windows
+and on a Mac, then installs the window from a release served locally, opens it on the desktop and
+photographs it.
+
 ## Extending
 
 - **A new OS or install type:** add a file in `internal/platform` that returns an `Install` and
@@ -78,4 +119,6 @@ Never touched: `Local State` (holds the cookie encryption key), `claude_desktop_
   `locales/<lang>/` with the same files, keys and placeholders, plus a way to pick it in `i18n`.
 - **A new command:** add an `ops` function, then a command in `internal/cli` and, if it needs a
   screen, a screen in `internal/ui`. Commands accept `--json` and return stable exit codes.
-- **A theme:** add a palette in `internal/ui/theme.go`.
+- **A theme:** the terminal's palettes are in `internal/ui/theme.go`, the window's in `window/look.blood`.
+- **A page of the window:** a `Page` in `state.blood`, its drawing in `pages.blood`, and what it shows in
+  `internal/cli/window.go`.

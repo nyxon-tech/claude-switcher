@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="./assets/readme/hero.png" width="100%" alt="Claude Switcher: سه حساب ذخیره‌شده‌ی Claude به‌صورت کارت، و حسابی که در حال استفاده است با نشان فعال">
+  <img src="./assets/readme/hero.webp" width="100%" alt="‏Claude Switcher در حال کار: با زدن روی یک حساب دیگر، پنجره به رنگ آن حساب درمی‌آید؛ بعد یک گفتگو به آن حساب کپی می‌شود و پیام آن دکمه‌ی Undo دارد">
 </p>
 
 <h1 align="center">Claude Switcher</h1>
 
 <p align="center" dir="rtl">
-  بین حساب‌های Claude Desktop بدون ورود دوباره جابه‌جا شوید،<br>
-  و همه‌ی گفتگوهای Claude Code همیشه همراهتان باشد؛ روی ویندوز، macOS و لینوکس.
+  همه‌ی حساب‌های Claude Desktop در یک پنجره‌ی کوچک.<br>
+  با یک کلیک حساب را عوض کنید، گفتگوها را همراه ببرید و ببینید از سقف مصرف هر حساب چقدر مانده است.
 </p>
 
 <p align="center">
@@ -22,21 +22,21 @@
 
 <p align="center" dir="rtl">
   <a href="#نصب">نصب</a> &nbsp;·&nbsp;
-  <a href="#هر-حساب-هر-گفتگو">گفتگوها</a> &nbsp;·&nbsp;
-  <a href="#امکانات">امکانات</a> &nbsp;·&nbsp;
-  <a href="#طرز-کار">طرز کار</a> &nbsp;·&nbsp;
-  <a href="#ساخت-از-سورس">ساخت از سورس</a>
+  <a href="#پنجره">پنجره</a> &nbsp;·&nbsp;
+  <a href="#داخل-خود-claude">داخل خود Claude</a> &nbsp;·&nbsp;
+  <a href="#در-ترمینال">ترمینال</a> &nbsp;·&nbsp;
+  <a href="#طرز-کار">طرز کار</a>
 </p>
 
 <div dir="rtl">
 
-Claude Desktop هر بار فقط به یک حساب وارد است. عوض کردن حساب یعنی خروج و ورود دوباره، و هر حساب سایدبار Code مخصوص خودش را دارد؛ برای همین گفتگوهایی که یک دقیقه پیش داشتید انگار ناپدید شده‌اند.
+برنامه‌ی Claude Desktop هر بار فقط به یک حساب وارد است. برای عوض کردن حساب باید خارج شوید و دوباره وارد شوید. هر حساب هم سایدبار Code خودش را دارد؛ برای همین گفتگوهایی که یک دقیقه پیش داشتید انگار ناپدید می‌شوند.
 
-**Claude Switcher** هر ورود را یک‌بار ذخیره می‌کند و در چند ثانیه بین آن‌ها جابه‌جا می‌شود. گفتگوهای Code همه‌ی حساب‌ها را یک‌جا نشان می‌دهد، آن‌ها را به حسابی که الان استفاده می‌کنید کپی یا منتقل می‌کند، گفتگوهایی را که از سایدبار افتاده‌اند برمی‌گرداند و هر کدام از این کارها را قابل بازگشت (Undo) می‌کند. فقط یک فایل اجرایی است و فقط به فایل‌های روی کامپیوتر خودتان دست می‌زند.
+ابزار **Claude Switcher** ورود هر حساب را نگه می‌دارد و در چند ثانیه بین آن‌ها جابه‌جا می‌شود. گفتگوهای Code همه‌ی حساب‌ها در یک فهرست است و هر کدام را می‌توانید به حسابی ببرید که لازم دارید. هر تغییری در گفتگوها قابل برگشت است. همه‌ی کار روی کامپیوتر خودتان و با فایل‌هایی انجام می‌شود که از قبل همان‌جا هستند.
 
 ## نصب
 
-**ویندوز** (PowerShell)
+**ویندوز** (در PowerShell)
 
 </div>
 
@@ -46,7 +46,7 @@ irm https://raw.githubusercontent.com/nyxon-tech/claude-switcher/main/install.ps
 
 <div dir="rtl">
 
-**macOS و لینوکس**
+**مک و لینوکس**
 
 </div>
 
@@ -56,66 +56,62 @@ curl -fsSL https://raw.githubusercontent.com/nyxon-tech/claude-switcher/main/ins
 
 <div dir="rtl">
 
-هر دو اسکریپت آخرین نسخه را دانلود می‌کنند، آن را با چک‌سام‌های SHA-256 منتشرشده تطبیق می‌دهند و فقط برای کاربر فعلی و بدون نیاز به دسترسی ادمین نصب می‌کنند. بعد <code dir="ltr">claude-switcher</code> را اجرا کنید. می‌توانید آرشیو را از [Releases](https://github.com/nyxon-tech/claude-switcher/releases/latest) هم دانلود کنید، یا با <code dir="ltr">go install github.com/nyxon-tech/claude-switcher/v3/cmd/claude-switcher@latest</code> بسازید.
+بعد **Claude Switcher** را از منوی Start باز کنید، یا در مک از پوشه‌ی Applications داخل پوشه‌ی خانه‌ی خودتان. در ترمینال اسمش <code dir="ltr">claude-switcher</code> است.
 
-از قبل نسخه‌ی v2 دارید؟ همان دستور را بزنید. ورودهای ذخیره‌شده‌ی شما در <code dir="ltr">~/.claude-instances</code> بدون تغییر منتقل می‌شوند.
+این دستورها آخرین نسخه را می‌گیرند، آن را با چک‌سام SHA-256 مقایسه می‌کنند و فقط برای کاربر فعلی و بدون دسترسی ادمین نصب می‌کنند. پنجره روی ویندوز و مک‌های Apple silicon (از macOS 15 به بعد) کار می‌کند. برنامه‌ی ترمینال روی همین‌ها، مک‌های Intel و لینوکس اجرا می‌شود. نسخه‌ی قدیمی‌تر دارید؟ همان دستور را بزنید؛ ورودهای ذخیره‌شده دست نمی‌خورند.
 
-## هر حساب، هر گفتگو
-
-<p align="center">
-  <img src="./assets/readme/chats.png" width="100%" alt="تب Chats: گفتگوهای همه‌ی حساب‌ها در یک فهرست قابل جست‌وجو، با پیش‌نمایش گفتگوی انتخاب‌شده">
-</p>
-
-تب Chats گفتگوهای Code همه‌ی حساب‌ها را کنار هم فهرست می‌کند. شروع به تایپ کنید تا عنوان‌ها و پروژه‌ها جست‌وجو شوند، پیش‌نمایش هر گفتگو را باز کنید، گفتگوها را با Space علامت بزنید و **کپی** کنید (در هر دو حساب دیده می‌شوند) یا **منتقل** کنید. اگر حساب مقصد از قبل آن گفتگو را داشته باشد، نسخه‌ی جدیدتر برنده است؛ پس گفتگویی که در یک حساب ادامه داده‌اید همراهتان می‌آید. هر گفتگو را می‌توانید به‌صورت صفحه‌ی وب یا Markdown خروجی بگیرید.
-
-بخش **Lost** گفتگوهایی را نشان می‌دهد که تاریخچه‌شان هنوز روی دیسک هست اما در هیچ سایدبار دیده نمی‌شوند؛ مثلاً بعد از تعویض حساب، نصب دوباره یا آپدیت. آن‌ها را بازیابی کنید تا با عنوان، پروژه و تاریخ‌هایشان به Claude Desktop برگردند.
-
-عنوان گفتگوهای فارسی، عربی و عبری درست نمایش داده می‌شود؛ حروف به هم چسبیده و راست‌به‌چپ، حتی در ترمینال‌هایی که خودشان از نوشتار راست‌به‌چپ پشتیبانی نمی‌کنند، مثل Windows Terminal.
-
-## امکانات
-
-| | |
-| --- | --- |
-| **تعویض حساب** | به یک ورود ذخیره‌شده‌ی دیگر می‌روید و Claude Desktop دوباره باز می‌شود. بدون رمز عبور، بدون کد ایمیل. |
-| **افزودن حساب** | ورود فعلی را ذخیره می‌کند، بعد Desktop را بدون ورود باز می‌کند تا حساب بعدی را اضافه کنید؛ بی‌آنکه هرگز دکمه‌ی Log out را بزنید. |
-| **کپی، انتقال، ادغام** | گفتگو به گفتگو بین هر دو حساب، یا آوردن همه‌ی گفتگوها به یک حساب. نسخه‌ی جدیدتر برنده است. |
-| **بازیابی** | برای گفتگوهایی که فقط به‌صورت تاریخچه روی دیسک مانده‌اند، ورودی سایدبار را دوباره می‌سازد. |
-| **بازگردانی (Undo)** | هر تغییر در گفتگوها همراه با پشتیبان ثبت می‌شود، پس Undo هر بایت را سر جایش برمی‌گرداند. |
-| **مصرف** | توکن‌ها به تفکیک مدل، روز و پروژه، محاسبه‌شده از رونوشت‌های محلی خودتان. |
-| **Doctor** | نصب، حساب واردشده و همه‌ی فهرست‌های گفتگو را بررسی می‌کند و درباره‌ی تنظیماتی که تاریخچه را پاک می‌کنند هشدار می‌دهد. |
-| **قابل اسکریپت‌نویسی** | هر عمل یک دستور هم هست، با خروجی <code dir="ltr">--json</code> و کدهای خروج پایدار. |
+## پنجره
 
 <p align="center">
-  <img src="./assets/readme/usage.png" width="100%" alt="تب Usage: توکن‌ها به تفکیک مدل، نمودار ۳۰ روز اخیر و پروژه‌های پرمصرف">
+  <img src="./assets/readme/pages.webp" width="100%" alt="سه صفحه از پنجره: گفتگوهای همه‌ی حساب‌ها، یک گفتگو با حساب‌هایی که می‌تواند به آن‌ها برود، و مصرف به تفکیک روز، مدل و پروژه">
 </p>
 
-## طرز کار
+- **برای تعویض، روی حساب بزنید.** برنامه‌ی Claude بسته می‌شود، ورودش عوض می‌شود و دوباره باز می‌شود. چند ثانیه‌ی اول هنوز می‌توانید منصرف شوید.
+- **آخرین گفتگو همراهتان می‌آید** تا از همان‌جا ادامه دهید. اگر نخواهید، با یک کلید خاموش می‌شود.
+- **همه‌ی گفتگوها، یک جست‌وجو.** نقطه‌های رنگی نشان می‌دهند هر گفتگو در کدام حساب‌هاست. آن را کپی کنید، منتقل کنید یا به‌صورت صفحه‌ی وب ذخیره کنید.
+- **مرتب کردن با یک دکمه.** فهرست گفتگوی همه‌ی حساب‌ها را یکی کنید، یا گفتگوهایی را که از سایدبار افتاده‌اند برگردانید.
+- **دکمه‌ی Undo** در پیام بعد از هر تغییر گفتگو هست و بعد از آن هم در بخش Activity می‌ماند.
 
-Claude Desktop سه چیز را روی دیسک نگه می‌دارد و Claude Switcher با هر کدام جداگانه رفتار می‌کند.
+پنجره با ظاهر Liquid Glass باز می‌شود. تم دیگر، کارت‌های رنگی است و هر دو حالت روشن و تیره دارند.
 
 <p align="center">
-  <img src="./assets/readme/how-it-works.svg" width="100%" alt="Claude Desktop فایل‌های ورود، یک فهرست گفتگو برای هر حساب و یک تاریخچه‌ی گفتگوی مشترک را نگه می‌دارد. تعویض حساب فایل‌های ورود را جابه‌جا می‌کند، انتقال گفتگو فهرست هر حساب را ویرایش می‌کند و بازیابی از روی تاریخچه ورودی می‌سازد، در حالی که تاریخچه هرگز تغییر نمی‌کند">
+  <img src="./assets/readme/themes.webp" width="100%" alt="دو تم پنجره، Liquid Glass و کارت‌های رنگی، هر کدام تیره و روشن">
 </p>
 
-- **تعویض حساب** فایل‌های ورود Desktop (<code dir="ltr">config.json</code>، کوکی‌ها، local storage، چند مگابایت) را بین پوشه‌ی داده‌ی Desktop و <code dir="ltr">~/.claude-instances/&lt;profile&gt;</code> کپی می‌کند. برای این کار Desktop باید بسته باشد، چون هنگام خروج این فایل‌ها را دوباره می‌نویسد: Claude Switcher از آن می‌خواهد خارج شود (در ویندوز باید از آیکون سینی ببندیدش)، صبر می‌کند، فایل‌ها را عوض می‌کند و دوباره بازش می‌کند.
-- **گفتگوها** در دو جا هستند. تاریخچه یک فایل برای هر مکالمه است که بین همه‌ی حساب‌ها مشترک است. سایدبار یک رکورد کوچک برای هر گفتگوست که برای هر حساب جداگانه نگه داشته می‌شود. کپی کردن گفتگو همان رکورد را کپی می‌کند؛ تاریخچه فقط خوانده می‌شود.
-- **ایمنی.** پیش از ذخیره روی یک ورود، بررسی می‌کند که Desktop هنوز به همان حساب وارد باشد، وگرنه رد می‌کند. هر تغییر در گفتگوها اول همراه با پشتیبان ثبت می‌شود. رکوردها همان‌طور که Desktop انتظار دارد نوشته می‌شوند و فیلدهایی که نمی‌شناسد بایت‌به‌بایت حفظ می‌شوند. تنها درخواست شبکه، بررسی اختیاریِ روزانه برای نسخه‌ی جدید است.
+این پنجره با [Blood](https://github.com/anomalyco/blood) نوشته شده است؛ زبان تازه‌ای که مستقیم روی کارت گرافیک رسم می‌کند. حجم آن حدود ۲ مگابایت است و مرورگری داخلش نیست. خود پنجره به داده‌های Claude دست نمی‌زند؛ این کار را برنامه‌ی پشت آن انجام می‌دهد، همان که در ترمینال هم استفاده می‌کنید. پنجره تازه است؛ اگر جایی درست کار نکرد [به ما بگویید](https://github.com/nyxon-tech/claude-switcher/issues). برنامه‌ی ترمینال همان کارها را انجام می‌دهد.
+
+## داخل خود Claude
+
+برای خود Claude Desktop هم یک دکمه هست که به‌صورت افزونه‌ی Claude Code نصب می‌شود. بالای کادر نوشتن یک خط اضافه می‌کند: مانده‌ی سقف مصرف و فهرست حساب‌ها. یک بار این خط را در Claude Code بزنید:
 
 </div>
 
-<div dir="ltr">
+```text
+/plugin install switch-account --marketplace nyxon-tech/claude-switcher
+```
 
-| | Windows | macOS | Linux |
-| --- | --- | --- | --- |
-| Desktop data | <code dir="ltr">%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude</code> (or <code dir="ltr">%APPDATA%\Claude</code>) | <code dir="ltr">~/Library/Application Support/Claude</code> | <code dir="ltr">~/.config/Claude</code> |
-| Chat history | <code dir="ltr">%USERPROFILE%\.claude\projects</code> | <code dir="ltr">~/.claude/projects</code> | <code dir="ltr">~/.claude/projects</code> |
-| Saved logins | <code dir="ltr">%USERPROFILE%\.claude-instances</code> | <code dir="ltr">~/.claude-instances</code> | <code dir="ltr">~/.claude-instances</code> |
+<div dir="rtl">
+
+حساب را از همان‌جا انتخاب کنید یا بنویسید <code dir="ltr">/switch work</code>؛ گفتگویی که در آن هستید همراهتان می‌آید. پنجره هم مانده‌ی هر حساب را از همین افزونه می‌گیرد.
+
+## در ترمینال
+
+<p align="center">
+  <img src="./assets/readme/terminal.webp" width="100%" alt="برنامه‌ی ترمینال: گفتگوهای همه‌ی حساب‌ها در یک فهرست قابل جست‌وجو، با پیش‌نمایش گفتگوی انتخاب‌شده">
+</p>
+
+دستور <code dir="ltr">claude-switcher</code> یک برنامه‌ی تمام‌صفحه باز می‌کند که همه‌ی کارهای پنجره را انجام می‌دهد و چند چیز بیشتر دارد: پیش‌نمایش هر گفتگو، بررسی نصب، و جزئیات هر تغییر. با کیبورد و ماوس کار می‌کند. هر کار یک دستور هم دارد، با خروجی <code dir="ltr">--json</code> و کدهای خروج ثابت.
+
+عنوان‌های فارسی، عربی و عبری درست خوانده می‌شوند، با حروف به‌هم‌چسبیده و از راست به چپ؛ حتی در ترمینال‌هایی مثل Windows Terminal که خودشان این کار را بلد نیستند.
+
+</div>
 
 <details>
 <summary><b>All commands</b></summary>
 
 ```text
 claude-switcher                                 open the app
+claude-switcher window                          open the window
 claude-switcher list                            saved accounts and chat lists
 claude-switcher switch <profile>                switch Claude Desktop to a saved account
 claude-switcher save <name>                     save the account Desktop is signed into
@@ -126,7 +122,7 @@ claude-switcher remove <name>                   forget a saved account; its chat
 claude-switcher chats [list] [--lost]           chats, newest first, or the ones to recover
 claude-switcher copy --from A --to B <ids...>   copy chats to another account
 claude-switcher move --from A --to B <ids...>   move chats to another account
-claude-switcher merge --to <list>               bring every chat into one account
+claude-switcher sync --to <list>                make every chat list match this one
 claude-switcher rescue [--to <list>] [--all]    recover chats no sidebar shows
 claude-switcher export <id> [--format md]       save a chat as a web page or Markdown
 claude-switcher undo                            undo the last change
@@ -141,33 +137,93 @@ claude-switcher version                         version and build details
 
 </details>
 
+<div dir="rtl">
+
+<details dir="rtl">
+<summary><b>گزینه‌ها و کدهای خروج</b></summary>
+
+<br>
+
+دستور <code dir="ltr">switch</code> این گزینه‌ها را هم دارد: <code dir="ltr">--bring &lt;session&gt;</code> گفتگو را همراه می‌برد، <code dir="ltr">--background</code> برای تعویض از داخل خود Claude Desktop است، و <code dir="ltr">--force-quit</code> برای وقتی است که Desktop بسته نمی‌شود.
+
+گزینه‌های همه‌ی دستورها: <code dir="ltr">--json</code> (خروجی برای برنامه‌ها)، <code dir="ltr">--yes</code> (بدون پرسیدن)، <code dir="ltr">--no-launch</code> (باز نکردن Desktop)، <code dir="ltr">--theme</code> (رنگ‌ها) و <code dir="ltr">--rtl auto|app|terminal|off</code> (روش رسم عنوان‌های راست‌به‌چپ).
+
+کدهای خروج: <code dir="ltr">0</code> انجام شد، <code dir="ltr">1</code> خطا، <code dir="ltr">2</code> استفاده‌ی نادرست، <code dir="ltr">3</code> رد شده به دلیل ایمنی، <code dir="ltr">4</code> پیدا نشد، <code dir="ltr">5</code> لغو شد.
+
+</details>
+
+## طرز کار
+
+برنامه‌ی Claude Desktop سه چیز روی دیسک نگه می‌دارد و Claude Switcher با هر کدام جداگانه رفتار می‌کند.
+
+<p align="center">
+  <img src="./assets/readme/how-it-works.svg" width="100%" alt="‏Claude Desktop فایل‌های ورود، یک فهرست گفتگو برای هر حساب و یک تاریخچه‌ی مشترک نگه می‌دارد. تعویض حساب فایل‌های ورود را جابه‌جا می‌کند، انتقال گفتگو فهرست حساب‌ها را ویرایش می‌کند و بازیابی از روی تاریخچه ورودی می‌سازد. تاریخچه هرگز تغییر نمی‌کند">
+</p>
+
+- **تعویض حساب** فایل‌های ورود Desktop (<code dir="ltr">config.json</code>، کوکی‌ها، local storage، چند مگابایت) را بین پوشه‌ی داده‌ی آن و <code dir="ltr">~/.claude-instances/&lt;profile&gt;</code> کپی می‌کند. این فایل‌ها هنگام خروج Desktop دوباره نوشته می‌شوند؛ برای همین اول از آن خواسته می‌شود بسته شود و بعد دوباره باز می‌شود. یا همه‌ی فایل‌ها عوض می‌شوند یا هیچ‌کدام.
+- **گفتگوها** دو جا هستند. تاریخچه برای هر مکالمه یک فایل است که بین همه‌ی حساب‌ها مشترک است و فقط خوانده می‌شود. سایدبار برای هر گفتگو یک رکورد کوچک است که هر حساب جداگانه دارد. کپی کردن گفتگو یعنی کپی همین رکورد. همیشه نسخه‌ی جدیدتر می‌ماند.
+- **یکی کردن فهرست‌ها** یک حساب را الگو می‌گیرد: گفتگویی که آن‌جا حذف یا بایگانی کرده‌اید، در بقیه هم حذف یا بایگانی می‌شود. گفتگویی که بعد از آن در حساب دیگری ادامه داده‌اید دست نمی‌خورد.
+- **ایمنی.** پیش از نوشتن روی یک ورود، بررسی می‌شود که Desktop هنوز به همان حساب وارد باشد؛ اگر نباشد، کار انجام نمی‌شود. هر تغییر گفتگو اول با نسخه‌ی پشتیبان ثبت می‌شود. هر چیز ناشناخته در رکوردها بایت‌به‌بایت حفظ می‌شود.
+- **شبکه.** روزی یک بار از GitHub می‌پرسد نسخه‌ی تازه‌ای آمده یا نه، که می‌توانید خاموشش کنید. هنگام آپدیت و اولین باز شدن پنجره هم از GitHub دانلود می‌کند. هیچ چیزی از شما یا گفتگوهایتان جایی فرستاده نمی‌شود.
+
+</div>
+
+<div dir="ltr">
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Desktop data | <code dir="ltr">%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude</code> (or <code dir="ltr">%APPDATA%\Claude</code>) | <code dir="ltr">~/Library/Application Support/Claude</code> | <code dir="ltr">~/.config/Claude</code> |
+| Chat history | <code dir="ltr">%USERPROFILE%\.claude\projects</code> | <code dir="ltr">~/.claude/projects</code> | <code dir="ltr">~/.claude/projects</code> |
+| Saved logins | <code dir="ltr">%USERPROFILE%\.claude-instances</code> | <code dir="ltr">~/.claude-instances</code> | <code dir="ltr">~/.claude-instances</code> |
+
 </div>
 
 <div dir="rtl">
 
+## پرسش‌ها
+
 <details dir="rtl">
-<summary><b>پرچم‌ها و کدهای خروج</b></summary>
+<summary><b>آیا من را از حسابی خارج می‌کند؟</b></summary>
 
 <br>
 
-پرچم‌های سراسری: <code dir="ltr">--json</code> (خروجی ماشین‌خوان)، <code dir="ltr">--yes</code> (بدون پرسیدن تأیید)، <code dir="ltr">--no-launch</code> (Desktop را بسته نگه می‌دارد)، <code dir="ltr">--theme</code> (پوسته)، و <code dir="ltr">--rtl auto|app|terminal|off</code> (نحوه‌ی رسم عنوان‌های راست‌به‌چپ).
-
-کدهای خروج: <code dir="ltr">0</code> انجام شد، <code dir="ltr">1</code> خطا، <code dir="ltr">2</code> استفاده‌ی نادرست، <code dir="ltr">3</code> رد شده توسط بررسی ایمنی، <code dir="ltr">4</code> پیدا نشد، <code dir="ltr">5</code> لغو شد.
+نه. هرگز Log out را نمی‌زند و به‌جای شما وارد حسابی نمی‌شود. خروج ممکن است یک ورود ذخیره‌شده را از کار بیندازد؛ برای همین افزودن حساب، Desktop را بدون ورود باز می‌کند.
 
 </details>
 
 <details dir="rtl">
-<summary><b>پرسش‌ها</b></summary>
+<summary><b>ورودهای من کجا هستند و امن است؟</b></summary>
 
 <br>
 
-**آیا من را از جایی خارج می‌کند؟** نه. هرگز Log out نمی‌زند و هرگز به‌جای شما وارد نمی‌شود. خروج می‌تواند یک ورود ذخیره‌شده را از کار بیندازد؛ برای همین *افزودن حساب* به‌جای آن، Desktop را بدون ورود باز می‌کند.
+در <code dir="ltr">~/.claude-instances</code>، به‌صورت کپی همان فایل‌هایی که Desktop در پوشه‌ی خودش دارد، و فقط کاربر شما می‌تواند آن‌ها را بخواند. کوکی‌های داخلشان با کلیدی رمز شده‌اند که در حساب کاربری شما روی همین کامپیوتر می‌ماند؛ پس کپی آن‌ها جای دیگری به کار نمی‌آید. این پوشه را به کسی ندهید و همگام‌سازی نکنید.
 
-**ورودهای من کجا ذخیره می‌شوند و امن است؟** در <code dir="ltr">~/.claude-instances</code>، به‌صورت کپی از همان فایل‌هایی که Desktop در پوشه‌ی خودش نگه می‌دارد، و فقط برای کاربر شما قابل خواندن است. کوکی‌های داخل آن‌ها با کلیدی رمزنگاری شده‌اند که در حساب کاربری شما روی همین کامپیوتر می‌ماند، پس کپی آن‌ها جای دیگری به درد نمی‌خورد. آن پوشه را به اشتراک نگذارید و همگام‌سازی نکنید.
+</details>
 
-**با Claude Code فقط‌ترمینالی هم کار می‌کند؟** گفتگوهایی که در ترمینال اجرا کرده‌اید زیر Lost دیده می‌شوند و می‌توانید آن‌ها را به سایدبار هر حسابی بازیابی کنید.
+<details dir="rtl">
+<summary><b>وقتی سقف مصرف پر شود، خودش حساب را عوض می‌کند؟</b></summary>
 
-**چرا عنوان‌های فارسی اینجا درست‌اند ولی در ابزارهای دیگر نه؟** Windows Terminal و بیشتر ترمینال‌ها حروف عربی‌نویس را به هم نمی‌چسبانند و متن راست‌به‌چپ را درست نمی‌چینند. Claude Switcher وقتی ترمینال نمی‌تواند، هر دو کار را خودش انجام می‌دهد و در ترمینال‌هایی که می‌توانند (macOS Terminal، iTerm2 نسخه‌ی 3.7 به بالا، Konsole) متن را دست‌نخورده می‌گذارد. اگر عنوانی آینه‌ای دیده شد، گزینه‌ی *Right-to-left text* را در Settings عوض کنید.
+<br>
+
+نه، و قرار هم نیست بکند. نشان می‌دهد چقدر مانده و کی دوباره پر می‌شود؛ تعویض همیشه با کلیک خودتان است. این ابزار برای حساب‌هایی است که مال خودتان است، مثلاً یکی برای کار و یکی شخصی، و محدودیت هیچ‌کدام را تغییر نمی‌دهد.
+
+</details>
+
+<details dir="rtl">
+<summary><b>من فقط Claude Code را در ترمینال استفاده می‌کنم. به کارم می‌آید؟</b></summary>
+
+<br>
+
+گفتگوهایی که در ترمینال داشته‌اید در بخش گم‌شده‌ها دیده می‌شوند و می‌توانید آن‌ها را به سایدبار هر حسابی ببرید.
+
+</details>
+
+<details dir="rtl">
+<summary><b>عنوان فارسی در ترمینال آینه‌ای دیده می‌شود.</b></summary>
+
+<br>
+
+گزینه‌ی *Right-to-left text* را در Settings عوض کنید. بیشتر ترمینال‌ها حروف فارسی و عربی را به هم نمی‌چسبانند و از راست به چپ نمی‌چینند؛ برای همین Claude Switcher این کار را خودش انجام می‌دهد و در ترمینال‌هایی که بلدند (macOS Terminal، iTerm2 نسخه‌ی 3.7 به بالا و Konsole) به متن دست نمی‌زند. اگر ترمینال شما را اشتباه تشخیص داد، همین گزینه درستش می‌کند.
 
 </details>
 
@@ -184,15 +240,19 @@ go run ./cmd/claude-switcher
 
 <div dir="rtl">
 
-دستور <code dir="ltr">go run ./tools/demodata -out demo</code> یک محیط ساختگی (سه حساب و چند ده گفتگو) می‌نویسد تا بتوانید همه‌چیز را بدون دست زدن به پوشه‌های واقعی Claude امتحان کنید، و پرچم‌هایی را چاپ می‌کند که Claude Switcher را به آن اشاره می‌دهند. برای ساختار کد، [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) را ببینید.
+دستور <code dir="ltr">go run ./tools/demodata -out demo</code> یک محیط ساختگی با سه حساب و چند ده گفتگو می‌سازد و گزینه‌هایی را چاپ می‌کند که Claude Switcher را به آن وصل می‌کنند؛ این‌طور می‌توانید همه‌چیز را دور از پوشه‌های واقعی Claude امتحان کنید. برای پنجره [Blood](https://github.com/anomalyco/blood) هم لازم است؛ <code dir="ltr">./scripts/window-pictures.sh</code> آن را می‌سازد و از همه‌ی صفحه‌ها عکس می‌گیرد. ساختار کد در [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) توضیح داده شده است.
+
+اگر Claude Switcher شما را از خروج و ورودهای تکراری راحت کرد، با یک ستاره کمک کنید بقیه هم پیدایش کنند.
 
 ## سپاس
 
-Claude Switcher در ابتدا فورکی از **[claude-profile-switcher](https://github.com/NeezerGu/claude-profile-switcher)** ساخته‌ی **[@NeezerGu](https://github.com/NeezerGu)** بود؛ پروژه‌ای که فهمید کدام فایل‌های Desktop یک ورود را می‌سازند و چطور می‌شود آن‌ها را با ماشین مجازی Cowork به‌صورت ایمن جابه‌جا کرد. بابت ساختن و به اشتراک گذاشتنش با مجوز MIT سپاسگزارم؛ این پروژه بدون آن وجود نداشت.
+این پروژه در ابتدا فورکی از **[claude-profile-switcher](https://github.com/NeezerGu/claude-profile-switcher)** ساخته‌ی **[@NeezerGu](https://github.com/NeezerGu)** بود؛ پروژه‌ای که فهمید کدام فایل‌های Desktop یک ورود را می‌سازند و چطور می‌شود آن‌ها را بدون آسیب به ماشین مجازی Cowork جابه‌جا کرد. از او برای ساختن و انتشار آن با مجوز MIT ممنونیم؛ این پروژه بدون آن وجود نداشت.
 
-ساخته‌شده با [Bubble Tea، Lip Gloss و Fang](https://github.com/charmbracelet) از Charm.
+دو فورک از همین پروژه هم به آن برگشته‌اند. یکی کردن فهرست‌ها از کار **[@Xxx00xxX33](https://github.com/Xxx00xxX33/claude-switcher)** آمده است و تغییر ورودی که یا کامل انجام می‌شود یا اصلاً، از کار **[@JittoJoseph](https://github.com/JittoJoseph/claude-switcher)**.
 
-غیررسمی است. وابسته به Anthropic نیست و از طرف آن تأیید نشده است. Claude علامت تجاری Anthropic است.
+برنامه‌ی ترمینال با [Bubble Tea، Lip Gloss و Fang](https://github.com/charmbracelet) از Charm ساخته شده است و پنجره با [Blood](https://github.com/anomalyco/blood) و فونت [Inter](https://rsms.me/inter/).
+
+این پروژه غیررسمی است، به Anthropic وابسته نیست و تأیید آن را ندارد. نام Claude علامت تجاری Anthropic است.
 
 </div>
 
