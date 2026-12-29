@@ -14,8 +14,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/spf13/cobra"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 func (a *app) usageCommand() *cobra.Command {

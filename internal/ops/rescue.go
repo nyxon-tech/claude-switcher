@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // Orphan is a chat whose history is on disk but that no chat list shows.

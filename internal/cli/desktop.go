@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
 )
 
 // unattendedWait is how long a run without a terminal waits for Desktop to close before it

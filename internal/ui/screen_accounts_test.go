@@ -10,8 +10,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
 )
 
 // openSync is m on the account in use: work has one chat list, so the dialog opens at once.

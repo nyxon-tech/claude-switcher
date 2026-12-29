@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // Journal ops are the two things a change does to a file, as v2 wrote them.

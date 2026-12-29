@@ -6,7 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/rtl"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/rtl"
 )
 
 func TestLayoutPlaces(t *testing.T) {

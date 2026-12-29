@@ -12,12 +12,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/rtl"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/rtl"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // The window (window/, written in Blood) reads and changes nothing of Claude's itself: it draws

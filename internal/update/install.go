@@ -61,7 +61,7 @@ func (m Method) Upgrade() string {
 		Winget: "winget upgrade Nyxon.ClaudeSwitcher",
 		Scoop:  "scoop update claude-switcher",
 		Brew:   "brew upgrade nyxon-tech/tap/claude-switcher",
-		Go:     "go install github.com/nyxon-tech/claude-switcher/v3/cmd/claude-switcher@latest",
+		Go:     "go install github.com/nyxon-tech/claude-switcher/v4/cmd/claude-switcher@latest",
 	}[m]
 }
 

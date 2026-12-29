@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // Kinds of change, also the action names in the journal (v2 used the same).

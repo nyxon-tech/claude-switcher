@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 const sample = `{"sessionId":"local_aaa","cliSessionId":"s2","priorCliSessionIds":["s0","s1"],"cwd":"C:\\work\\proj","title":"بازبینی <div> & co","lastActivityAt":1789898700000,"createdAt":1789898400000,"isArchived":true,"model":"claude-opus-5","rewindEdges":[{"id":1,"at":2.5e3}],"isStarred":true,"future":{"x":null}}`

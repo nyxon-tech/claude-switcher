@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // Limit is how much of one usage limit of an account is used.

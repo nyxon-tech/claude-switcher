@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // Settings are the user's choices, kept in settings.json in the vault.

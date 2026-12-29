@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // SaveLogin makes the profile a copy of Desktop's login items in dataDir. The whole copy is made

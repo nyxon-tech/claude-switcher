@@ -19,7 +19,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 const org = "7c1e5a90-3b2d-4f6e-9a18-2d4b6c8e0f13"

@@ -9,11 +9,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // Options choose the folders to work on; "" finds the usual one.

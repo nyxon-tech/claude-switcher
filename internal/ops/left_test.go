@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 func TestLeft(t *testing.T) {

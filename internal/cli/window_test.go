@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
 )
 
 func TestWindow(t *testing.T) {

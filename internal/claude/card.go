@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // Card is one chat record, local_<uuid>.json. Every field is kept as raw JSON in its original

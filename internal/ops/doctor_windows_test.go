@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
 )
 
 func TestDoctorFindsMissingCoworkDisk(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // The states of a switch that runs in the background, in order.

@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/files"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // archiveRecord is each list's archived state for its chats as the last sync left them, by list

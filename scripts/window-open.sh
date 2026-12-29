@@ -17,7 +17,7 @@ cp window/dist/claude-switcher-window_* "$release/"
 "$python" -m http.server 8765 --bind 127.0.0.1 --directory window/dist/release > /dev/null 2>&1 &
 server=$!
 trap 'kill $server' EXIT
-module=github.com/nyxon-tech/claude-switcher/v3/internal/update
+module=github.com/nyxon-tech/claude-switcher/v4/internal/update
 go build -ldflags "-X main.version=$version -X $module.Releases=http://127.0.0.1:8765" -o "$programs/claude-switcher$exe" ./cmd/claude-switcher
 curl -fsS --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8765/
 "$programs/claude-switcher$exe" window --install

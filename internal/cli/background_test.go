@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // background makes background switches run inside the test, once the command that asked for one

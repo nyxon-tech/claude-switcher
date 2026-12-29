@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // History lists every recorded change, newest first (v2's included). Changes is len(Entries).

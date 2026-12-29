@@ -1,4 +1,4 @@
-module github.com/nyxon-tech/claude-switcher/v3
+module github.com/nyxon-tech/claude-switcher/v4
 
 go 1.26.7
 
