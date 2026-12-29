@@ -21,7 +21,7 @@ func TestLeft(t *testing.T) {
 		{[]store.Limit{five(82), week(46)}, "18% now · 54% this week", 18},
 		{[]store.Limit{five(100), week(46)}, "used up until 14:00", 0},
 		{[]store.Limit{five(100), week(99.6)}, "used up until Thu 14:00", 0}, // the later of the two
-		{[]store.Limit{{Kind: "five_hour", Used: 100}}, "0% now", 0},   // no telling when
+		{[]store.Limit{{Kind: "five_hour", Used: 100}}, "0% now", 0},         // no telling when
 		{[]store.Limit{{Kind: "spend_limit", Used: 100}}, "", 100},
 	} {
 		text, least := Left(c.limits, now)

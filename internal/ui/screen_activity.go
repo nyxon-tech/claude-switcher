@@ -12,6 +12,7 @@ import (
 	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
 	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
 	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
 )
 
 // activityScreen is the timeline of changes to the chat lists, newest first, with undo.
@@ -236,7 +237,7 @@ func (s *activityScreen) details(c *Ctx, width, height int) string {
 		if e.Op == store.OpCreated {
 			created++
 		}
-		names = append(names, folder(e.Path))
+		names = append(names, transcript.Folder(e.Path))
 	}
 	at := j.At.Local()
 	when := i18n.Date(at) + " · " + at.Format("15:04")

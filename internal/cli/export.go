@@ -38,8 +38,8 @@ func (a *app) export(ref, format, output string) error {
 		return env.Export(c, format, a.stdout)
 	}
 	path := output
-	if path == "" {
-		path = freeName(fileName(c), "."+format)
+	if st, err := os.Stat(output); output == "" || err == nil && st.IsDir() {
+		path = freeName(filepath.Join(output, fileName(c)), "."+format)
 	}
 	f, err := os.Create(path)
 	if err != nil {

@@ -25,7 +25,7 @@
 	"cli.flag.chat": "chat ids, separated by commas",
 	"cli.flag.all": "recover every lost chat",
 	"cli.flag.format": "file format: html or md",
-	"cli.flag.output": "file to write, or - for the terminal",
+	"cli.flag.output": "file or folder to write to, or - for the terminal",
 	"cli.flag.days": "days in the daily chart",
 	"cli.flag.short": "print only the version number",
 	"cli.flag.help": "help for this command",

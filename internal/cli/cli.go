@@ -161,6 +161,7 @@ func (a *app) root() *cobra.Command {
 	root.AddCommand(a.chatCommands()...)
 	root.AddCommand(a.moreCommands()...)
 	root.AddCommand(a.modCommands()...)
+	root.AddCommand(a.windowCommands()...)
 	a.localizeBuiltins(root)
 	return root
 }

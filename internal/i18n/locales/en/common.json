@@ -49,6 +49,8 @@
 	"count.accounts.other": "{n} accounts",
 	"count.projects.one": "{n} project",
 	"count.projects.other": "{n} projects",
+	"count.sessions.one": "{n} session",
+	"count.sessions.other": "{n} sessions",
 	"count.tokens.one": "{n} token",
 	"count.tokens.other": "{n} tokens",
 	"count.messages.one": "{n} message",

@@ -1,0 +1,9 @@
+{
+	"window.day": "{month} {day}",
+	"window.left": "{n}% left",
+	"window.until": "Used up until {time}",
+	"window.refills": "Refills at {time}",
+	"window.unsaved": "Saved when you switch away",
+	"window.unnamed": "Name it, and you can switch back to it",
+	"window.usage.none": "No tokens yet"
+}

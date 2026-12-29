@@ -18,12 +18,15 @@ import (
 	"path/filepath"
 	"regexp"
 	"time"
+
+	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
 )
 
 const org = "7c1e5a90-3b2d-4f6e-9a18-2d4b6c8e0f13"
 
 type account struct {
 	profile, uuid string
+	now, week     float64 // percent used of its two limits
 	chats         []chat
 }
 
@@ -35,7 +38,7 @@ type chat struct {
 }
 
 var accounts = []account{
-	{"work", "0ce4cc0c-5a3e-4d8f-b6a1-9e2f7c4d1b35", []chat{
+	{"work", "0ce4cc0c-5a3e-4d8f-b6a1-9e2f7c4d1b35", 38, 27, []chat{
 		{"Refactor the payment service", `C:\code\payments-api`, "claude-opus-5", 1.5, 14, false},
 		{"بررسی کد ماژول پرداخت", `C:\code\payments-api`, "claude-opus-5", 3, 9, false},
 		{"Fix the flaky login test", `C:\code\web-app`, "claude-sonnet-5", 20, 6, false},
@@ -49,14 +52,14 @@ var accounts = []account{
 		{"Load test the checkout flow", `C:\code\payments-api`, "claude-opus-5", 30, 9, true},
 		{"مستندسازی API پرداخت", `C:\code\docs`, "claude-sonnet-5", 90, 4, true},
 	}},
-	{"personal", "5cb27541-7066-4bed-894e-d8ab69c60380", []chat{
+	{"personal", "5cb27541-7066-4bed-894e-d8ab69c60380", 6, 19, []chat{
 		{"Plan a week in Lisbon", `C:\Users\demo`, "claude-opus-5", 5, 8, false},
 		{"دستور پخت قورمه‌سبزی", `C:\Users\demo`, "claude-sonnet-5", 40, 5, false},
 		{"Learn Rust ownership", `C:\code\rust-playground`, "claude-opus-5", 60, 13, false},
 		{"کتاب‌هایی برای یادگیری طراحی سیستم", `C:\Users\demo`, "claude-opus-5", 200, 6, false},
 		{"Budget spreadsheet formulas", `C:\Users\demo\finance`, "claude-haiku-4-5", 300, 4, false},
 	}},
-	{"client", "9b3d27e1-44c6-4a0b-8e5f-61a7c2d9f048", []chat{
+	{"client", "9b3d27e1-44c6-4a0b-8e5f-61a7c2d9f048", 88, 64, []chat{
 		{"Landing page copy review", `C:\code\client-site`, "claude-sonnet-5", 10, 5, false},
 		{"بهینه‌سازی سرعت سایت", `C:\code\client-site`, "claude-opus-5", 130, 7, false},
 	}},
@@ -82,6 +85,10 @@ func main() {
 		must(os.WriteFile(filepath.Join(dir, "_account"), []byte(a.uuid), 0o600))
 		saved := now.Add(-time.Duration(i*27+2) * time.Hour)
 		must(os.Chtimes(filepath.Join(dir, "config.json"), saved, saved))
+		must(store.Vault{Dir: vault}.SetLimits(a.uuid, store.Limits{Seen: now, Limits: []store.Limit{
+			{Kind: "five_hour", Used: a.now, Resets: now.Add(134 * time.Minute)},
+			{Kind: "seven_day", Used: a.week, Resets: now.Add(75 * time.Hour)},
+		}}))
 		for n, c := range a.chats {
 			session := uuid(i, n, 1)
 			start := now.Add(-time.Duration(c.ageHours*float64(time.Hour)) - time.Duration(c.turns)*6*time.Minute)

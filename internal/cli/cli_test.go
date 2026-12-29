@@ -420,6 +420,11 @@ func TestExport(t *testing.T) {
 	if !exist("Design review.html") || !exist("Design review (2).html") {
 		t.Error("export names the file after the chat and never overwrites one")
 	}
+	folder := t.TempDir()
+	f.ok("export", "c1", "-o", folder)
+	if !exist(filepath.Join(folder, "Design review.html")) {
+		t.Error("-o with a folder names the file after the chat too")
+	}
 	f.want(f.run("export", "c1", "--format", "pdf"), exitUsage, "export as pdf")
 	f.want(f.run("export", "zzz"), exitNotFound, "export an unknown chat")
 	f.want(f.run("export", "c"), exitUsage, "export an ambiguous id")
@@ -458,7 +463,8 @@ func TestUsage(t *testing.T) {
 func TestConfig(t *testing.T) {
 	f := newFixture(t)
 	v := decode[map[string]any](t, f.ok("config", "--json"))
-	want := map[string]any{"theme": "auto", "rtl": "auto", "updateCheck": true}
+	want := map[string]any{"theme": "auto", "rtl": "auto", "updateCheck": true,
+		"windowTheme": "glass", "windowLook": "auto", "windowBring": true}
 	if !maps.Equal(v, want) {
 		t.Fatalf("config = %v, want %v", v, want)
 	}

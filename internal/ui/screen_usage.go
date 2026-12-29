@@ -144,8 +144,8 @@ func totalUsage(st transcript.Stats) transcript.Usage {
 func (s *usageScreen) dashboard(c *Ctx, width, height int) []string {
 	l, st := c.L(), c.St
 	w, all, airy := width-2, totalUsage(s.stats), height >= 30
-	models := shares(s.stats.ByModel, topModels, shortModel)
-	projects := shares(s.stats.ByProject, topProjects, folder)
+	models := shares(s.stats.ByModel, topModels, transcript.ModelName)
+	projects := shares(s.stats.ByProject, topProjects, transcript.Folder)
 	byModel := func(w int) []string {
 		return section(c, i18n.T("insights.usage.by_model"), shareRows(c, models, all.Total(), w), w, airy)
 	}
