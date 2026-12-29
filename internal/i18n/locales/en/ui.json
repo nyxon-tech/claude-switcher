@@ -6,7 +6,6 @@
 	"ui.update": "{version} is available",
 	"ui.badge.active": "ACTIVE",
 	"ui.accounts.saved": "saved {ago}",
-	"ui.accounts.left": "left: {left}",
 	"ui.accounts.unsaved": "not saved yet",
 	"ui.accounts.add": "Add account",
 	"ui.accounts.empty.title": "No accounts saved yet",

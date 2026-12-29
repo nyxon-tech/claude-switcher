@@ -32,7 +32,7 @@ fn pane(mut v: ui.View<Msg>, key: str, k: Look, p: Place, kind: Pane, body: |mut
                 v.decorative()
             }
             v.stack("skin", ui.Box { style: skin, ..size }) { mut v =>
-                if k.glass { glass(mut v, k.sky, p.x + k.dx, p.y, p.w, p.h, p.r, k.body(kind)) }
+                if k.glass { glass(mut v, k.sky, p.x + k.dx, p.y + k.dy, p.w, p.h, p.r, k.body(kind)) }
                 body(mut v)
             }
             if k.glass { shine(mut v, p.w, p.h, p.r) }

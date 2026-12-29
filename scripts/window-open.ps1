@@ -10,6 +10,8 @@ function Save-Screen([string]$Name) {
 }
 $window = Get-Process claude-switcher-window
 $window | Format-List MainWindowTitle, Path, FileVersion, WorkingSet64
+$runtime = ($window.Modules | Where-Object ModuleName -eq 'vcruntime140.dll').FileName
+if ($runtime -notlike "$env:LOCALAPPDATA\*") { throw "It runs on the C runtime of this computer, not its own: $runtime" }
 Save-Screen 'opened'
 [Microsoft.VisualBasic.Interaction]::AppActivate($window.Id)
 [Windows.Forms.SendKeys]::SendWait('^f')

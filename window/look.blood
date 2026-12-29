@@ -45,7 +45,8 @@ const PAINTS: [Paint; 6] = [
         Spot { x: 470.0, y: 100.0, r: 300.0, ink: 0x6c8cb8 }, Spot { x: -90.0, y: 0.0, r: 330.0, ink: 0x3e5a86 },
         Spot { x: 70.0, y: 650.0, r: 330.0, ink: 0x2c4468 }, Spot { x: 510.0, y: 590.0, r: 280.0, ink: 0x7aa0c4 }, Spot { x: -140.0, y: 460.0, r: 240.0, ink: 0x5668a0 }] },
 ]
-fn paint_of(account: u64) -> u64 { account % 6 }
+/// The colour of an account; the first one while there is none.
+fn State.paint(s: State, account: u64) -> u64 { if account < s.now.accounts.len() { s.now.accounts[account].colour % 6 } else { 0 } }
 
 /// What every piece of the window needs to know to draw itself.
 @derive(Copy) struct Look {
@@ -53,15 +54,21 @@ fn paint_of(account: u64) -> u64 { account % 6 }
     light: bool
     /// Less transparency: the glass turns milky.
     solid: bool
-    /// The window, and the column everything stands in.
+    /// The window below its buttons, and the column everything stands in.
     w: f32, h: f32, left: f32, col: f32
     /// How far the page being drawn stands from its place.
     dx: f32 = 0.0
+    /// How far down the window what is being drawn starts.
+    dy: f32 = 0.0
     sky: Sky
     ink: ui.Color, soft: ui.Color, line: ui.Color, over: ui.Color, press: ui.Color
 }
 
 const SIDE: f32 = 16.0
+
+/// The window has no bar of its own on Windows and the Mac: its buttons lie on the picture, in a
+/// band this high that everything else stays clear of.
+fn band() -> f32 { match std.os.target() { .Windows => 32.0, .MacOs => 28.0, _ => 0.0 } }
 
 /// For a page on its way in or out, `dx` from its place, so that its glass shows the sky it passes.
 fn Look.aside(k: Look, dx: f32) -> Look { Look { dx, ..k } }
@@ -73,7 +80,7 @@ fn State.look(s: State, mut v: ui.View<Msg>) -> Look {
     let ink = rgb(if light { 0x10121c } else { 0xffffff }, 1.0)
     let col = least(size.w - SIDE * 2.0, 440.0)
     Look {
-        glass, light, solid: s.now.solid, w: size.w, h: size.h, col, left: (size.w - col) * 0.5
+        glass, light, solid: s.now.solid, w: size.w, h: size.h - band(), col, left: (size.w - col) * 0.5, dy: band()
         sky: if glass { sky(s, light, size, mut v) } else { Sky.none() }
         ink
         soft: ink.with_alpha(if light { 0.87 } else if glass { 0.80 } else { 0.52 })

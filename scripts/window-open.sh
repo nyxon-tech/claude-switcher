@@ -23,6 +23,9 @@ curl -fsS --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://127
 "$programs/claude-switcher$exe" window --install
 
 demo="$PWD/window/pictures/demo"
+for set in "window-theme glass" "window-look light"; do
+  "window/claude-switcher$exe" --data-dir window/pictures/demo/claude --vault-dir window/pictures/demo/vault config set $set
+done
 if [ -z "$exe" ]; then
   app="$HOME/Applications/Claude Switcher.app"
   ls -l "$app/Contents/MacOS"

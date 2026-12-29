@@ -487,7 +487,7 @@ func profileCard(c *Ctx, p ops.Profile, focused bool, width int) string {
 		case least < 25:
 			style = st.Warn
 		}
-		last = style.Render(l.Fit(i18n.T("ui.accounts.left", "left", text), inner))
+		last = style.Render(l.Fit(text, inner))
 	}
 	body := strings.Join([]string{
 		l.Row(dot+" "+name, badge, inner),

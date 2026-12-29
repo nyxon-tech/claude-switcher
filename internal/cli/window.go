@@ -54,6 +54,7 @@ type windowState struct {
 
 type windowAccount struct {
 	Name    string  `json:"name"`
+	Colour  int     `json:"colour"` // its own, from 0
 	Current bool    `json:"current"`
 	Saved   bool    `json:"saved"`
 	Now     float64 `json:"now"` // what is left of its limits, 0 to 1; -1 when never seen
@@ -149,6 +150,14 @@ func (a *app) fillWindow(s *windowState) error {
 		}
 		s.Accounts = append(s.Accounts, windowAccount{Name: st.Current, Current: true, Now: -1, Week: -1, Note: i18n.T(note),
 			Last: last[st.Account].Session, Title: last[st.Account].Title})
+	}
+
+	names := make([]string, len(s.Accounts))
+	for i, acc := range s.Accounts {
+		names[i] = acc.Name
+	}
+	for i, colour := range env.Vault.Colours(names) {
+		s.Accounts[i].Colour = colour
 	}
 
 	changes, err := env.History()

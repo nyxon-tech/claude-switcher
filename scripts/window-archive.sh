@@ -29,6 +29,10 @@ case "$(uname -s)" in
     mkdir -p dist/window
     build dist/window/claude-switcher-window.exe
     cp -R fonts dist/window/fonts
+    # Not every Windows has Microsoft's C runtime. An app may bring its own copy.
+    ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT/vcruntime140.dll | sort | tail -1 |
+      while read -r dll; do cp "$dll" dist/window/; done
+    test -f dist/window/vcruntime140.dll
     (cd dist/window && 7z a -tzip ../claude-switcher-window_windows_amd64.zip . > /dev/null) ;;
   *) echo "The window is made for Windows and for Macs with Apple silicon." >&2; exit 1 ;;
 esac

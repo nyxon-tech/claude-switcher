@@ -33,7 +33,7 @@ fn Sky.new(size: ui.Size) -> Sky { Sky { h: size.h, unit: most(size.w / 380.0, s
 
 fn sky(s: State, light: bool, size: ui.Size, mut v: ui.View<Msg>) -> Sky {
     let out = Sky.new(size)
-    let now = paint_of(s.shown)
+    let now = s.paint(s.shown)
     let shares: [f32; 6] = [0.0; 6]
     let sum: f32 = 0.0
     for i in 0..6u64 {

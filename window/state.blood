@@ -75,6 +75,8 @@ struct State {
     /// How many chats are drawn; the rest wait behind a button.
     rows: u64 = ROWS
     name: str = ""
+    /// Something was typed into the name since its sheet opened.
+    typed: bool = false
     /// Removing an account was pressed once. It cannot be undone, so it takes a second press.
     sure: bool = false
     toast: Option<Toast> = .None
@@ -173,6 +175,7 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Open { sheet } => {
             s.name = if sheet is .Account(at) { s.now.accounts[at].name.clone() } else { "" }
             s.sure = false
+            s.typed = false
             if sheet == .Add { cmds.after(std.time.millis(200), .Point) }
             if sheet == .None { s.shut() } else { s.sheet = sheet }
         }
@@ -181,7 +184,7 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Find { text } => { s.find = move text; s.rows = ROWS }
         .Only { list } => { s.only = list; s.rows = ROWS }
         .More => s.rows += ROWS * 4
-        .Name { text } => s.name = move text
+        .Name { text } => { s.name = move text; s.typed = true }
         .Save => { let n = s.name.trim(); if n != "" { s.change(["save", n.clone()], "${n} is kept") } }
         .Add => { let n = s.name.trim(); if n != "" { s.change(["add", n], "Sign in to Claude with the new account") } }
         .Rename => if s.sheet is .Account(at) {

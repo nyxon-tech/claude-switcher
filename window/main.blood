@@ -19,7 +19,7 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         }
         let one = ui.Box { w: .Fixed(k.w), h: .Fill }
         // Two pages wide and held by its right end, which is what moves the left one out of the window.
-        v.row("strip", ui.Box { w: .Fixed((2.0 - away) * k.w), h: .Fill, justify: .End }) { mut v =>
+        v.row("strip", ui.Box { w: .Fixed((2.0 - away) * k.w), h: .Fill, justify: .End, style: at(mut v, 0.0, k.dy) }) { mut v =>
             v.stack("home", one) { mut v => if away < 0.999 { accounts(s, k.aside(0.0 - away * k.w), mut v) } }
             v.stack("other", one) { mut v => if away > 0.001 { other(s, k.aside((1.0 - away) * k.w), mut v) } }
         }
@@ -51,7 +51,7 @@ fn toast(s: State, k: Look, mut v: ui.View<Msg>) {
     let fill = rgb(if k.light { 0x1c1c22 } else { 0xf4f4f8 }, 1.0)
     let ink = rgb(if k.light { 0xffffff } else { 0x10121c }, 1.0)
     let st = v.style(ui.Style { radius: 19.0, bg: .Some(fill), opacity: ui.clamp01(up), pad: ui.Insets { left: 16.0, top: tall, right: if undo { 8.0 } else { 18.0 }, bottom: tall }, shadow_blur: 28.0, shadow_dy: 10.0, shadow_alpha: 0.35 })
-    v.col("toast", ui.Box { w: .Fixed((k.w + w) * 0.5), style: at(mut v, (k.w - w) * 0.5, -40.0 + 54.0 * up) }) { mut v =>
+    v.col("toast", ui.Box { w: .Fixed((k.w + w) * 0.5), style: at(mut v, (k.w - w) * 0.5, -40.0 + (54.0 + k.dy) * up) }) { mut v =>
         v.row("t", ui.Box { w: .Fixed(w), style: st, align: .Center, gap: 10.0 }) { mut v =>
             v.on_click(.Quiet)
             v.stack("mark", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0) }) { mut v =>
@@ -93,7 +93,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
         if still { s.pose(args); while work.step(mut s) {} } else { work.first(mut s) }
         while r.next(mut s, |s, mut sh| {
             sh.window_with(ui.app.MAIN, "Claude Switcher", ui.app.WindowSpec {
-                kind: .Standard { initial_size: ui.Size { w: 380.0, h: s.tall() }, min: .Some(ui.Size { w: 340.0, h: 520.0 }) }
+                kind: .Standard { initial_size: ui.Size { w: 380.0, h: s.tall() + band() }, min: .Some(ui.Size { w: 340.0, h: 520.0 + band() }), toolbar: if std.os.target() is .Windows { .Unified } else { .None } }
                 theme: if s.dark() { ui.tokens.Theme.Dark } else { ui.tokens.Theme.Light }
                 motion: if s.now.still { .Reduced } else { .Full }
             })

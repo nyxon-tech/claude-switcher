@@ -6,7 +6,7 @@ export type Limit = { kind: string; used: number; resets?: string }
 export type Account = {
   name: string
   current: boolean
-  /** What is left of its limits in words: "18% now · 54% this week"; empty when never seen. */
+  /** What is left of its limits in words: "18% left · 54% this week"; empty when never seen. */
   left: string
   limits: Limit[]
 }

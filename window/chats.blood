@@ -6,7 +6,7 @@ const CHAT: f32 = 56.0
 /// The colour an account's chats are marked with: the one of its card.
 fn State.ink_of(s: State, list: u64) -> ui.Color {
     for i in 0..s.now.accounts.len() {
-        if s.now.accounts[i].name == s.now.lists[list].label { return rgb(PAINTS[paint_of(i)].dot, 1.0) }
+        if s.now.accounts[i].name == s.now.lists[list].label { return rgb(PAINTS[s.paint(i)].dot, 1.0) }
     }
     rgb(0x8e8e93, 1.0)
 }
@@ -36,7 +36,7 @@ fn chats(s: State, k: Look, mut v: ui.View<Msg>) {
     page(mut v, "chats", "Chats", k, k.h) { mut v =>
         v.col("bar", ui.Box { gap: 12.0, pad: ui.Insets { left: 12.0, top: 12.0, right: 12.0, bottom: 10.0 } }) { mut v =>
             v.stack("search", ui.Box {}) { mut v =>
-                field(mut v, "find", "Search", s.find, k, 38.0) { move t => .Find(move t) }
+                field(mut v, "find", "Search", s.find, true, k, 38.0) { move t => .Find(move t) }
                 v.col("i", ui.Box { style: at(mut v, 13.0, 11.0) }) { mut v => icon(mut v, .Search, 18.0, k.soft) }
             }
             if s.now.lists.len() > 1 { owners(s, k, mut v) }
@@ -57,28 +57,28 @@ fn chats(s: State, k: Look, mut v: ui.View<Msg>) {
     knob(mut v, "tidy", "Tidy up chats", .More, k, k.left + k.col - KNOB, 15.0, .Open(.Tidy))
 }
 
-/// Whose chats are shown. When the names do not fit side by side, only the one chosen is
-/// written out and the others are their colours.
+/// Whose chats are shown. The one chosen is written out, and so is each other name there is room
+/// for; the rest are only their colours.
 fn owners(s: State, k: Look, mut v: ui.View<Msg>) {
     let f = font(13.0, TEXT_MEDIUM)
-    let room = k.col - 24.0
-    let all: f32 = 44.0
-    let sum = all
-    let count: f32 = 0.0
-    for l in s.now.lists { if l.chats > 0 { sum += least(v.measure_text(drawn(l.label), f), 130.0) + 45.0; count += 1.0 } }
-    let short = sum > room
-    let named = if s.only is .Some(i) { least(v.measure_text(drawn(s.now.lists[i].label), f), 100.0) + 39.0 } else { 0.0 }
-    let each = if named > 0.0 { (room - all - named - 6.0) / most(count - 1.0, 1.0) } else { (room - all) / most(count, 1.0) }
+    let long: Vec<f32> = [least(v.measure_text(drawn(l.label), f), 130.0) + 45.0 for l in s.now.lists]
+    let shown: Vec<u64> = [i for i in 0..s.now.lists.len() if s.now.lists[i].chats > 0]
+    let spare = k.col - 24.0 - 44.0 - shown.len().to_f32() * SPOT
+    if s.only is .Some(i) { spare -= long[i] - SPOT }
+    // With very many accounts even the colours have to move closer.
+    let tight = least(spare, 0.0) / most(shown.len().to_f32(), 1.0)
     v.row("owners", ui.Box { gap: 6.0 }) { mut v =>
         chip(mut v, "all", "All", s.only == .None, .None, .Hug, k, .Only(.None))
-        for i in 0..s.now.lists.len() {
-            let l = s.now.lists[i]
+        for i in shown {
             let on = s.only == .Some(i)
-            let w: ui.Sizing = if short && !on { .Fixed(most(least(each - 6.0, 34.0), 14.0)) } else { .Hug }
-            if l.chats > 0 { chip(mut v, "o${i}", l.label, on, .Some(s.ink_of(i)), w, k, .Only(.Some(i))) }
+            let named = on || long[i] - SPOT <= spare
+            if named && !on { spare -= long[i] - SPOT }
+            chip(mut v, "o${i}", s.now.lists[i].label, on, .Some(s.ink_of(i)), if named { .Hug } else { .Fixed(most(SPOT - 6.0 + tight, 14.0)) }, k, .Only(.Some(i)))
         }
     }
 }
+/// What a chip without a name takes, its gap included.
+const SPOT: f32 = 40.0
 
 fn chip(mut v: ui.View<Msg>, key: str, label: str, on: bool, mark: Option<ui.Color>, w: ui.Sizing, k: Look, msg: Msg) {
     let fill = if on { k.ink } else { k.veil(0.12) }

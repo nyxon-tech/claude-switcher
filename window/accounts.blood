@@ -78,7 +78,7 @@ fn card(s: State, i: u64, k: Look, st: Stack, top: f32, mut v: ui.View<Msg>) {
     let near = ui.clamp01(p)
     let r = if k.glass { mix(st.strip * 0.5, 30.0, near) } else { 24.0 }
     let x = k.left
-    let paint = PAINTS[paint_of(i)]
+    let paint = PAINTS[s.paint(i)]
     let dark = k.glass && k.light
     let ink = rgb(if dark { 0x10121c } else { 0xffffff }, 1.0)
     let ring_ink = if dark { rgb(paint.tint, 1.0).mix_srgb(rgb(0x000000, 1.0), 0.15) } else { ink }
@@ -97,7 +97,7 @@ fn card(s: State, i: u64, k: Look, st: Stack, top: f32, mut v: ui.View<Msg>) {
                 v.on_right_click(.Open(.Account(i)))
                 if k.glass {
                     let dye = if k.light { mix(0.40, 0.34, near) } else { mix(0.66, 0.42, near) }
-                    glass(mut v, k.sky, x + k.dx, HEAD + 12.0 + y, k.col, h, r, Body {
+                    glass(mut v, k.sky, x + k.dx, k.dy + HEAD + 12.0 + y, k.col, h, r, Body {
                         bend: 62.0, blur: 40.0, tint: ray(paint.tint), dye: if k.solid { 0.90 } else { dye }, lift: (if k.light { 0.34 } else { 0.0 }) + 0.07 * lit
                     })
                 } else { colours(mut v, paint, k.col, h, HERO, 0.34 * (1.0 - near) * (1.0 - 0.6 * lit)) }
@@ -266,7 +266,7 @@ fn welcome(s: State, k: Look, mut v: ui.View<Msg>) {
             v.text("body", body, words(mut v, k.soft, 14.0, TEXT))
             v.space()
             if s.now.problem == "" && s.now.signedIn {
-                field(mut v, "name", "A name, like work", s.name, k, 16.0) { move t => .Name(move t) }
+                field(mut v, "name", "A name, like work", s.name, s.typed, k, 16.0) { move t => .Name(move t) }
                 v.key(.Enter, ui.Mods {}, .Save)
                 button(mut v, "save", s.saving(), .Main, s.name.trim() != "" && !s.at_work(), k, .Save)
             } else { button(mut v, "again", "Try again", .Main, !s.at_work(), k, .Refresh) }

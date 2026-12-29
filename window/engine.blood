@@ -9,6 +9,7 @@ const PROTOCOL: u64 = 1
 @derive(std.Json)
 struct Account {
     name: str = ""
+    colour: u64 = 0
     current: bool = false
     saved: bool = true
     now: f64 = -1.0

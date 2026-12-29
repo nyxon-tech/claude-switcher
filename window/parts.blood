@@ -149,18 +149,19 @@ fn button(mut v: ui.View<Msg>, key: str, label: str, how: Weight, ready: bool, k
     }
 }
 
-/// A field for one line of text.
-fn field(mut v: ui.View<Msg>, key: str, label: str, value: str, k: Look, left: f32, send: |move str| -> Msg) {
+/// A field for one line of text. `typed` once something was typed into it.
+fn field(mut v: ui.View<Msg>, key: str, label: str, value: str, typed: bool, k: Look, left: f32, send: |move str| -> Msg) {
     let f = font(15.0, TEXT)
     let shown = drawn(value)
-    // Persian is written over the field, which would show it in the order it was typed. The
-    // field places its cursor for text that reads right, so the two agree.
+    // Persian is written over the field, which would show it in the order it was typed and put its
+    // cursor where a line of English ends. This one ends at its left.
     let over = shown != value
     let ink = if over { rgb(0x000000, 0.0) } else if value == "" { k.soft } else { k.ink }
     let pad = ui.Insets { left, top: 10.0, right: 16.0, bottom: 10.0 }
-    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.10)), color: .Some(ink), font: f, caret_ink: .Some(k.ink), pad })
+    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.10)), color: .Some(ink), font: f, caret_ink: .Some(if over && typed { rgb(0x000000, 0.0) } else { k.ink }), pad })
     v.stack(key, ui.Box { h: .Fixed(40.0) }) { mut v =>
         v.field("in", label, value, ui.FieldSpec { h: .Fixed(40.0), font: .Some(f), style: st }, send)
         if over { v.row("over", ui.Box { h: .Fill, align: .Center, pad }) { mut v => v.text("t", shown, words(mut v, k.ink, 15.0, TEXT)); v.decorative() } }
+        if over && typed { v.col("cursor", ui.Box { style: at(mut v, left - 2.5, 10.0) }) { mut v => v.rect("c", ui.Box { w: .Fixed(1.5), h: .Fixed(20.0), style: v.style(ui.Style { bg: .Some(k.ink) }) }); v.decorative() } }
     }
 }

@@ -49,7 +49,7 @@ type profileJSON struct {
 	NotSaved bool          `json:"notSavedYet"` // in use, saved at the next switch (see add)
 	Chats    int           `json:"chats"`
 	Limits   []store.Limit `json:"limits"` // empty until the mod has seen the account in use
-	Left     string        `json:"left"`   // the limits in words, such as "18% now · 54% this week"
+	Left     string        `json:"left"`   // the limits in words, such as "18% left · 54% this week"
 }
 
 type listJSON struct {

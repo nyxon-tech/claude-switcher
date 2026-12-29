@@ -24,7 +24,7 @@ func (v Vault) SaveLogin(name, dataDir string, items []string) error {
 	dest, fresh, old := filepath.Join(v.Dir, name), filepath.Join(stage, "new"), filepath.Join(stage, "old")
 	err = copyItems(dataDir, fresh, items)
 	if err == nil {
-		err = copyItems(dest, fresh, []string{accountFile})
+		err = copyItems(dest, fresh, []string{accountFile, colourFile})
 	}
 	if err == nil {
 		err = moveIfThere(dest, old)
@@ -36,7 +36,8 @@ func (v Vault) SaveLogin(name, dataDir string, items []string) error {
 			}
 		}
 	}
-	return errors.Join(err, os.RemoveAll(stage))
+	_ = removeAll(stage)
+	return err
 }
 
 // RestoreLogin makes dataDir signed in as the profile: every login item is replaced by the
@@ -77,7 +78,8 @@ func swapLogin(from, dataDir string, items []string) error {
 		err = os.Mkdir(old, 0o700)
 	}
 	if err != nil {
-		return errors.Join(err, os.RemoveAll(stage))
+		_ = removeAll(stage)
+		return err
 	}
 	for i, item := range items {
 		live := filepath.Join(dataDir, item)
@@ -91,9 +93,11 @@ func swapLogin(from, dataDir string, items []string) error {
 		if uerr := putBack(old, dataDir, items[:i+1]); uerr != nil {
 			return errors.Join(err, notPutBack(old, uerr))
 		}
-		return errors.Join(err, os.RemoveAll(stage))
+		_ = removeAll(stage)
+		return err
 	}
-	return os.RemoveAll(stage)
+	_ = removeAll(stage)
+	return nil
 }
 
 // putBack returns the items moved to old, last first, dropping what took their place.
@@ -118,6 +122,11 @@ func putBack(old, dataDir string, items []string) error {
 func notPutBack(old string, err error) error {
 	return fmt.Errorf("the login could not be put back; its files are in %s: %w", old, err)
 }
+
+// removeAll clears away what a login change was prepared in, and is swapped by tests. Whether the
+// change went well is settled by then: a file an antivirus still holds must not turn a switch that
+// happened into one that failed. What stays is found by Unfinished.
+var removeAll = os.RemoveAll
 
 // stagePrefix starts the name of the folder a login change is prepared in.
 const stagePrefix = "_switching-"

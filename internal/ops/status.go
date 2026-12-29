@@ -34,7 +34,7 @@ type Profile struct {
 	Limits   []store.Limit // its account's usage limits as they stand now, nil when never seen
 }
 
-// Left says how much of an account's limits is left, such as "18% now · 54% this week", and the
+// Left says how much of an account's limits is left, such as "18% left · 54% this week", and the
 // least of them in percent. An account that is out says until when instead: "used up until 16:05".
 // The text is empty when nothing is known.
 func Left(limits []store.Limit, now time.Time) (text string, least float64) {

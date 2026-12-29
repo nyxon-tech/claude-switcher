@@ -19,13 +19,13 @@ const DESKTOP: Record<string, string> = {
 const work = {
   name: 'work',
   current: true,
-  left: '18% now · 54% this week',
+  left: '18% left · 54% this week',
   limits: [
     { kind: 'five_hour', used: 82 },
     { kind: 'seven_day', used: 46 },
   ],
 }
-const personal = { name: 'personal', current: false, left: '91% now · 76% this week', limits: [] }
+const personal = { name: 'personal', current: false, left: '91% left · 76% this week', limits: [] }
 
 type Host = {
   env?: Record<string, string>
@@ -97,7 +97,7 @@ test('shows what is left of the account in use, and of the others in the picker'
     value: 'work',
     options: [
       { value: 'work', label: 'work' },
-      { value: 'personal', label: 'personal · 91% now · 76% this week' },
+      { value: 'personal', label: 'personal · 91% left · 76% this week' },
     ],
   })
 })
@@ -211,7 +211,7 @@ test('/switch lists the accounts and asks to go to one', async ($, on) => {
   await begin($, on)
   const say = async (args: string) =>
     (await $.command.run({ command: 'switch', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })).text
-  expect(await say('')).toBe('● work · 18% now · 54% this week\n○ personal · 91% now · 76% this week')
+  expect(await say('')).toBe('● work · 18% left · 54% this week\n○ personal · 91% left · 76% this week')
   expect(await say('nobody')).toContain(words.unknown('nobody'))
   expect(await say('work')).toBe(words.already('work'))
   expect(await say('Personal')).toBe(words.confirm('personal'))

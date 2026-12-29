@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,6 +20,9 @@ type Vault struct{ Dir string }
 
 // accountFile, in a profile's folder, names the account its login belongs to.
 const accountFile = "_account"
+
+// colourFile, in a profile's folder, holds the number of its colour in the window.
+const colourFile = "_colour"
 
 // Profile is one saved login.
 type Profile struct {
@@ -86,6 +90,35 @@ func (v Vault) Rename(old, name string) error {
 		return v.SetCurrent(name)
 	}
 	return nil
+}
+
+// Colours gives each profile a colour, numbered from 0, that it keeps: people know an account by
+// its colour, so neither a new name nor a neighbour that goes may change it. One that has none yet
+// gets the lowest number free, and keeps it once its login is saved.
+func (v Vault) Colours(names []string) []int {
+	out, taken := make([]int, len(names)), map[int]bool{}
+	for i, name := range names {
+		n, err := strconv.Atoi(readLine(filepath.Join(v.Dir, name, colourFile)))
+		if err != nil || n < 0 || taken[n] {
+			n = -1
+		}
+		out[i], taken[n] = n, true
+	}
+	free := 0
+	for i, name := range names {
+		if out[i] >= 0 {
+			continue
+		}
+		for taken[free] {
+			free++
+		}
+		out[i], taken[free] = free, true
+		if _, saved := v.Find(name); saved {
+			// Without it the next look picks a number again, most likely the same one.
+			_ = files.Write(filepath.Join(v.Dir, name, colourFile), []byte(strconv.Itoa(free)))
+		}
+	}
+	return out
 }
 
 // Remove deletes a saved login.

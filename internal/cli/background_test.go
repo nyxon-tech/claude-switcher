@@ -131,7 +131,7 @@ func TestLimitsOfEveryAccount(t *testing.T) {
 	if r := f.run("_limits", filepath.Join("..", "x"), `[]`); r.code == 0 {
 		t.Error("a path was accepted as an account id")
 	}
-	if out := f.ok("list").out; !strings.Contains(out, "18% now · 54% this week") || !strings.Contains(out, "100% now") {
+	if out := f.ok("list").out; !strings.Contains(out, "18% left · 54% this week") || !strings.Contains(out, "100% left") {
 		t.Errorf("the list says what is left:\n%s", out)
 	}
 	got := map[string][]float64{}

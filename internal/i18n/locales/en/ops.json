@@ -18,7 +18,7 @@
 	"ops.err.ambiguous-chat.other": "“{ref}” matches {n} chats. Use a longer id.",
 	"ops.err.no-history": "This chat has no history left on disk.",
 	"ops.err.busy": "Another Claude Switcher is changing something. Wait for it to finish, then try again.",
-	"ops.left.five_hour": "{n}% now",
+	"ops.left.five_hour": "{n}% left",
 	"ops.left.seven_day": "{n}% this week",
 	"ops.left.until": "used up until {time}",
 	"ops.err.bad-format": "Cannot export as “{format}”. Use md or html.",
