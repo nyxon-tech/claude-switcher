@@ -11,6 +11,10 @@ on:
       version: { type: string, required: true }
 permissions:
   contents: read
+# A newer push makes the runs of the older one pointless
+concurrency:
+  group: window-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 env:
   BLOOD: 0.0.26
 jobs:

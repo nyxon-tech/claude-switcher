@@ -8,13 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 )
 
 // Window is the app that does what the terminal does with a mouse. It is written in Blood (see
 // window/) and comes as an archive of its own beside the release's others.
 type Window struct {
 	Exe   string // what opens it
+	App   string // the folder a Mac opens as an app, "" elsewhere
 	dir   string // where its archive goes
 	asset string
 }
@@ -40,19 +40,11 @@ func windowFor(goos, goarch, home, local string) (Window, bool) {
 		return Window{dir: dir, Exe: filepath.Join(dir, "claude-switcher-window.exe"), asset: "claude-switcher-window_windows_amd64.zip"}, true
 	case goos == "darwin" && goarch == "arm64":
 		dir := filepath.Join(home, "Applications")
-		return Window{dir: dir, Exe: filepath.Join(dir, "Claude Switcher.app", "Contents", "MacOS", "claude-switcher-window"),
+		app := filepath.Join(dir, "Claude Switcher.app")
+		return Window{dir: dir, App: app, Exe: filepath.Join(app, "Contents", "MacOS", "claude-switcher-window"),
 			asset: "claude-switcher-window_darwin_arm64.tar.gz"}, true
 	}
 	return Window{}, false
-}
-
-// App is the folder a Mac opens as an app, "" elsewhere.
-func (w Window) App() string {
-	app, _, ok := strings.Cut(w.Exe, "/Contents/")
-	if !ok {
-		return ""
-	}
-	return app
 }
 
 // Version is the release the window here came with, "" when it is not installed.
@@ -89,7 +81,7 @@ func (w Window) Install(ctx context.Context, client *http.Client, version, engin
 	if _, err := os.Stat(w.Exe); err != nil {
 		return errors.New("no executable in " + w.asset)
 	}
-	if w.App() != "" {
+	if w.App != "" {
 		link := filepath.Join(filepath.Dir(w.Exe), "claude-switcher")
 		_ = os.Remove(link)
 		if err := os.Symlink(engine, link); err != nil {

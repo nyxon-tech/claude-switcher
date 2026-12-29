@@ -151,7 +151,7 @@ func TestCopyMoveUndo(t *testing.T) {
 	f.want(f.run("copy", "--from", "work", "c1"), exitUsage, "copy without --to")
 
 	v := decode[map[string]any](t, f.ok("copy", "--from", "work", "--to", "personal", "c1", "--yes", "--json"))
-	if got := keys(v); !slices.Equal(got, []string{"created", "from", "kind", "removed", "skipped", "summary", "to", "updated"}) || v["created"] != 1.0 {
+	if got := keys(v); !slices.Equal(got, []string{"created", "from", "kind", "removed", "skipped", "summary", "to", "undoable", "updated"}) || v["created"] != 1.0 || v["undoable"] != true {
 		t.Errorf("copy --json = %v", v)
 	}
 	r = f.ok("copy", "--from", "work", "--to", "personal", "c1", "--yes")

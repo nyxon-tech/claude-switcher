@@ -204,14 +204,14 @@ func TestInstall(t *testing.T) {
 
 func TestWindow(t *testing.T) {
 	mac, ok := windowFor("darwin", "arm64", "/Users/a", "")
-	if !ok || filepath.ToSlash(mac.App()) != "/Users/a/Applications/Claude Switcher.app" {
+	if !ok || filepath.ToSlash(mac.App) != "/Users/a/Applications/Claude Switcher.app" {
 		t.Errorf("on a Mac: %+v, %v", mac, ok)
 	}
 	if _, ok := windowFor("darwin", "amd64", "/Users/a", ""); ok {
 		t.Error("there is no window for Macs with Intel")
 	}
 	win, ok := windowFor("windows", "arm64", "", t.TempDir())
-	if !ok || win.App() != "" || win.Version() != "" {
+	if !ok || win.App != "" || win.Version() != "" {
 		t.Fatalf("on Windows: %+v, %v, version %q", win, ok, win.Version())
 	}
 

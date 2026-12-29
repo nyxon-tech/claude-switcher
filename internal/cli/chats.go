@@ -337,6 +337,7 @@ type changeJSON struct {
 	Skipped  int        `json:"skipped"`
 	Removed  int        `json:"removed"`
 	Unmarked int        `json:"unmarked,omitempty"`
+	Undoable bool       `json:"undoable"`
 	Steps    []stepJSON `json:"steps,omitempty"`
 }
 
@@ -370,7 +371,7 @@ func syncSteps(p ops.Plan) []stepJSON {
 func (a *app) changed(kind, from, to string, res ops.Result, wrote bool, steps ...stepJSON) error {
 	if a.flags.json {
 		return a.json(changeJSON{Kind: kind, From: from, To: to, Summary: res.Summary,
-			Created: res.Created, Updated: res.Updated, Skipped: res.Skipped, Removed: res.Removed, Unmarked: res.Unmarked, Steps: steps})
+			Created: res.Created, Updated: res.Updated, Skipped: res.Skipped, Removed: res.Removed, Unmarked: res.Unmarked, Undoable: wrote, Steps: steps})
 	}
 	a.done(a.out, res.Summary)
 	if wrote {

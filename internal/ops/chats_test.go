@@ -368,7 +368,7 @@ func TestSyncSummaryCountsWhatWasWritten(t *testing.T) {
 	if res.Created != 2 || res.Skipped != 1 {
 		t.Fatalf("result %+v, want the two pushes created and the pull skipped", res)
 	}
-	if want := "Synced every chat list with work: 2 cards written"; res.Summary != want {
+	if want := "Chat lists match work: 2 changes"; res.Summary != want {
 		t.Errorf("summary %q, want %q", res.Summary, want)
 	}
 }

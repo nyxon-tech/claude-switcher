@@ -4,6 +4,10 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer push makes the runs of the older one pointless
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:

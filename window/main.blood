@@ -41,14 +41,16 @@ fn other(s: State, k: Look, mut v: ui.View<Msg>) {
 fn toast(s: State, k: Look, mut v: ui.View<Msg>) {
     let working = s.busy == .Some(.Change)
     let up = v.spring("toast", if working || s.toast is .Some(_) { 1.0 } else { 0.0 }, SLIDE)
-    let (text, good) = if working { ("One moment", true) } else if s.toast is .Some(t) { (drawn(t.text), t.good) } else { return }
+    let (text, good, undo) = if working { ("One moment", true, false) } else if s.toast is .Some(t) { (drawn(t.text), t.good, t.undo) } else { return }
     let f = font(13.0, TEXT_MEDIUM)
     // A long reason goes on over more lines instead of being cut.
-    let wide = least(v.measure_text(text, f) + 1.0, k.col - 60.0)
-    let w = wide + 60.0
+    let more: f32 = if undo { 110.0 } else { 60.0 }
+    let wide = least(v.measure_text(text, f) + 1.0, k.col - more)
+    let w = wide + more
+    let tall: f32 = if undo { 6.0 } else { 11.0 }
     let fill = rgb(if k.light { 0x1c1c22 } else { 0xf4f4f8 }, 1.0)
     let ink = rgb(if k.light { 0xffffff } else { 0x10121c }, 1.0)
-    let st = v.style(ui.Style { radius: 19.0, bg: .Some(fill), opacity: ui.clamp01(up), pad: ui.Insets { left: 16.0, top: 11.0, right: 18.0, bottom: 11.0 }, shadow_blur: 28.0, shadow_dy: 10.0, shadow_alpha: 0.35 })
+    let st = v.style(ui.Style { radius: 19.0, bg: .Some(fill), opacity: ui.clamp01(up), pad: ui.Insets { left: 16.0, top: tall, right: if undo { 8.0 } else { 18.0 }, bottom: tall }, shadow_blur: 28.0, shadow_dy: 10.0, shadow_alpha: 0.35 })
     v.col("toast", ui.Box { w: .Fixed((k.w + w) * 0.5), style: at(mut v, (k.w - w) * 0.5, -40.0 + 54.0 * up) }) { mut v =>
         v.row("t", ui.Box { w: .Fixed(w), style: st, align: .Center, gap: 10.0 }) { mut v =>
             v.on_click(.Quiet)
@@ -60,6 +62,13 @@ fn toast(s: State, k: Look, mut v: ui.View<Msg>) {
             }
             v.text_box("w", text, .Fixed(wide), .Hug, words(mut v, ink, 13.0, TEXT_MEDIUM))
             v.describe_live_polite()
+            if undo {
+                let st = v.style(ui.Style { corners: .Capsule, bg: .Some(ink.with_alpha(0.14)), hover_bg: .Some(ink.with_alpha(0.22)), pressed_bg: .Some(ink.with_alpha(0.32)) })
+                v.row("undo", ui.Box { w: .Fixed(50.0), h: .Fixed(28.0), style: st, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(.Undo)
+                    v.text("t", "Undo", words(mut v, ink, 13.0, TEXT_SEMI))
+                }
+            }
         }
     }
 }
@@ -92,7 +101,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
             sh.every("fresh", std.time.millis(60000), .Refresh)
             if s.at_work() { sh.every("job", std.time.millis(20), .Tick) }
             if s.going is .Waiting(_) { sh.every("count", std.time.millis(100), .Count) }
-            if s.toast is .Some(t) { sh.every("toast${s.toasts}", std.time.millis(if t.good { 4000 } else { 9000 }), .Quiet) }
+            if s.toast is .Some(t) { sh.every("toast${s.toasts}", std.time.millis(if t.undo { 7000 } else if t.good { 4000 } else { 9000 }), .Quiet) }
         }, |_id, s, mut v| draw(s, mut v), on) {
             if work.step(mut s) { r.invalidate(ui.app.MAIN) }
             if s.copy != "" {

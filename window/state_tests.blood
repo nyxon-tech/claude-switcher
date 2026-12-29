@@ -87,8 +87,8 @@ test "a change reads everything again and tells the program's own summary" {
     tell(mut s, .Undo) // one at a time
     assert s.todo.len() == 1
     let job = s.todo.remove(0)?
-    s.finish(job, Answer { ok: true, text: r#"{"summary":"Copied 1 chat to work"}"# })
-    assert s.toast is .Some(t) && t.good && t.text == "Copied 1 chat to work"
+    s.finish(job, Answer { ok: true, text: r#"{"summary":"Copied 1 chat to work","undoable":true}"# })
+    assert s.toast is .Some(t) && t.good && t.undo && t.text == "Copied 1 chat to work"
     assert spoken(s.todo[0]) == "_window"
 }
 
@@ -154,7 +154,7 @@ test "an undo says so instead of naming the change it took back" {
     tell(mut s, .Undo)
     let job = s.todo.remove(0)?
     s.finish(job, Answer { ok: true, text: r#"{"summary":"Copied 1 chat to work"}"# })
-    assert s.toast is .Some(t) && t.good && t.text == "Undone"
+    assert s.toast is .Some(t) && t.good && !t.undo && t.text == "Undone"
 }
 
 test "nothing is read again under an open sheet or in a countdown" {

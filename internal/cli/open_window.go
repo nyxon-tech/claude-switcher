@@ -43,8 +43,8 @@ func (a *app) openWindow(ctx context.Context, install bool) error {
 		return a.result(map[string]any{"installed": w.Exe}, "cli.window.installed")
 	}
 	cmd := exec.Command(w.Exe)
-	if app := w.App(); app != "" {
-		cmd = exec.Command("open", app)
+	if w.App != "" {
+		cmd = exec.Command("open", w.App)
 	}
 	if err := cmd.Start(); err != nil {
 		return err
