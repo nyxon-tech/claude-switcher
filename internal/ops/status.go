@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,9 +28,25 @@ type Profile struct {
 	Name     string
 	Account  string
 	Saved    time.Time
-	Current  bool // the profile in use
-	SignedIn bool // Desktop is signed into its account right now
-	Chats    int  // chats in its account's lists
+	Current  bool          // the profile in use
+	SignedIn bool          // Desktop is signed into its account right now
+	Chats    int           // chats in its account's lists
+	Limits   []store.Limit // its account's usage limits as they stand now, nil when never seen
+}
+
+// Left says how much of an account's limits is left, such as "18% now · 54% this week", and the
+// least of them in percent. The text is empty when nothing is known.
+func Left(limits []store.Limit) (text string, least float64) {
+	least = 100
+	var parts []string
+	for _, l := range limits {
+		if l.Kind != "five_hour" && l.Kind != "seven_day" {
+			continue // a spend limit only some accounts have; the two everybody meets are enough here
+		}
+		least = min(least, l.Left())
+		parts = append(parts, i18n.T("ops.left."+l.Kind, "n", int(math.Round(l.Left()))))
+	}
+	return strings.Join(parts, " · "), least
 }
 
 // List is one chat list (an account and organization) as the user sees it.
@@ -68,6 +85,7 @@ func (e *Env) Status() (Status, error) {
 			Name: p.Name, Account: p.Account, Saved: p.Saved, Chats: chats,
 			Current:  p.Name == s.Current,
 			SignedIn: p.Account != "" && p.Account == s.Account,
+			Limits:   e.Vault.Limits(p.Account).At(e.Now()),
 		})
 	}
 	return s, nil

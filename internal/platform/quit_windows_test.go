@@ -13,17 +13,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// answerEnv makes the test binary act as an app with one hidden window, which answers
-// "may your session end?" with the variable's value and prints what it is told afterwards.
-const answerEnv = "CLAUDE_SWITCHER_TEST_WINDOW"
-
-func TestMain(m *testing.M) {
-	if answer := os.Getenv(answerEnv); answer != "" {
-		windowApp(answer == "yes")
-		return
-	}
-	os.Exit(m.Run())
-}
+// An app with one hidden window, which answers "may your session end?" with its argument and
+// prints what it is told afterwards.
+func init() { programs["window"] = func(args []string) { windowApp(args[0] == "yes") } }
 
 func TestEndSession(t *testing.T) {
 	for _, c := range []struct {
@@ -31,8 +23,7 @@ func TestEndSession(t *testing.T) {
 		agreed       bool
 	}{{"yes", "ends", true}, {"no", "goes on", false}} {
 		t.Run(c.answer, func(t *testing.T) {
-			app := exec.Command(os.Args[0])
-			app.Env = append(os.Environ(), answerEnv+"="+c.answer)
+			app := exec.Command(os.Args[0], "window", c.answer)
 			out, err := app.StdoutPipe()
 			if err == nil {
 				err = app.Start()

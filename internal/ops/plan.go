@@ -165,6 +165,59 @@ func (e *Env) PlanTransfer(from, to List, ids []string, move bool) (Plan, error)
 	return p, nil
 }
 
+// SwitchWith is Switch that first brings along the chat with this session, if one is given. A
+// chat that cannot come, because the other account never opened one and has no list to put it in,
+// or need not, because both are profiles of one account, is no reason not to switch.
+func (e *Env) SwitchWith(name, session string) error {
+	if session != "" {
+		if _, err := e.CanSwitch(name); err != nil {
+			return err
+		}
+		if _, err := e.Bring(session, name); err != nil && !Is(err, NoList) && !Is(err, ChatNotFound) && !Is(err, SameList) {
+			return err
+		}
+	}
+	return e.Switch(name)
+}
+
+// Bring copies the signed-in account's chat with this session to profile name's account, so that
+// it is there after a switch. The account's own list is the one it used last; an account that has
+// no list yet, because it never opened the Code tab, is refused with no-list.
+func (e *Env) Bring(session, name string) (Result, error) {
+	lists, err := e.Lists()
+	if err != nil {
+		return Result{}, err
+	}
+	var from, to *List
+	var used time.Time
+	for i, l := range lists {
+		chats, err := e.Chats(l)
+		if err != nil {
+			return Result{}, err
+		}
+		if l.SignedIn && slices.ContainsFunc(chats, func(c Chat) bool { return c.Session == session }) {
+			from = &lists[i]
+		}
+		if slices.Contains(l.Profiles, name) && (to == nil || len(chats) > 0 && chats[0].Last.After(used)) {
+			to = &lists[i]
+			if len(chats) > 0 {
+				used = chats[0].Last
+			}
+		}
+	}
+	switch {
+	case from == nil:
+		return Result{}, errf(ChatNotFound, "ref", session)
+	case to == nil:
+		return Result{}, errf(NoList, "ref", name)
+	}
+	p, err := e.PlanTransfer(*from, *to, []string{session}, false)
+	if err != nil {
+		return Result{}, err
+	}
+	return e.Apply(p)
+}
+
 // PlanSync plans syncing every chat list with to (list A): the newest copy of every chat found
 // in any list is pulled into A, and A's resulting cards are pushed to every other list, across
 // every account and org. Each step names the list it writes; steps for A come first.

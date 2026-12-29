@@ -34,6 +34,7 @@ type Build struct{ Version, Commit, Date string }
 
 // Execute runs the command line on the process's arguments and returns the exit code.
 func Execute(b Build) int {
+	cobra.MousetrapHelpText = "" // a double-click in Explorer opens the app instead of a lecture
 	return run(context.Background(), b, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
 }
 
@@ -159,6 +160,7 @@ func (a *app) root() *cobra.Command {
 	root.AddCommand(a.accountCommands()...)
 	root.AddCommand(a.chatCommands()...)
 	root.AddCommand(a.moreCommands()...)
+	root.AddCommand(a.modCommands()...)
 	a.localizeBuiltins(root)
 	return root
 }

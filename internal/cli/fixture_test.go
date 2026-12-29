@@ -216,7 +216,7 @@ func keys(m map[string]any) []string {
 
 // fakeDesktop stands in for a running Claude Desktop. It closes on the poll closeAt.
 type fakeDesktop struct {
-	running                          bool
+	running, quits                   bool // quits: it goes when asked to
 	closeAt, polls, launches, forced int
 }
 
@@ -227,7 +227,13 @@ func (d *fakeDesktop) Running() (bool, error) {
 	}
 	return d.running, nil
 }
-func (d *fakeDesktop) Quit() error      { return platform.ErrManualQuit }
+func (d *fakeDesktop) Quit() error {
+	if !d.quits {
+		return platform.ErrManualQuit
+	}
+	d.running = false
+	return nil
+}
 func (d *fakeDesktop) ForceQuit() error { d.forced++; d.running = false; return nil }
 func (d *fakeDesktop) Launch() error    { d.launches++; return nil }
 func (d *fakeDesktop) StopHelpers()     {}

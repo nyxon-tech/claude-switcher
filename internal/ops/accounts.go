@@ -79,26 +79,14 @@ func (e *Env) Switch(name string) error {
 		return err
 	}
 	defer unlock()
-	target, ok := e.Vault.Find(name)
-	if !ok {
-		return errf(NoProfile, "name", name)
-	}
-	current := e.Vault.Current()
-	if current == target.Name {
-		return errf(AlreadyCurrent, "name", current)
-	}
-	if p, ok := e.Vault.Find(current); ok {
-		if err := e.matches(p); err != nil {
-			return err
-		}
-	}
-	if current == "" && e.unsavedLogin() {
-		return errf(NoCurrent) // with no profile to save it under, the login would be lost
+	target, err := e.CanSwitch(name)
+	if err != nil {
+		return err
 	}
 	if err := e.closedForLogin(); err != nil {
 		return err
 	}
-	if current != "" {
+	if current := e.Vault.Current(); current != "" {
 		if err := e.saveLogin(current); err != nil {
 			return err
 		}
@@ -107,6 +95,25 @@ func (e *Env) Switch(name string) error {
 		return err
 	}
 	return e.Vault.SetCurrent(target.Name)
+}
+
+// CanSwitch finds profile name and refuses for every reason Switch would, except Desktop running.
+func (e *Env) CanSwitch(name string) (store.Profile, error) {
+	target, ok := e.Vault.Find(name)
+	if !ok {
+		return target, errf(NoProfile, "name", name)
+	}
+	current := e.Vault.Current()
+	if current == target.Name {
+		return target, errf(AlreadyCurrent, "name", current)
+	}
+	if current == "" && e.unsavedLogin() {
+		return target, errf(NoCurrent) // with no profile to save it under, the login would be lost
+	}
+	if p, ok := e.Vault.Find(current); ok {
+		return target, e.matches(p)
+	}
+	return target, nil
 }
 
 // Rename renames a saved login.

@@ -451,8 +451,8 @@ func (g grid) hit(x, y int) (int, bool) {
 	return i, i < g.n
 }
 
-// profileCard is one account: its name and ACTIVE badge, its chats, when its login was saved and
-// its account id.
+// profileCard is one account: its name and ACTIVE badge, its chats, its account id and, last, what
+// is left of its limits, or when its login was saved while those are not known.
 func profileCard(c *Ctx, p ops.Profile, focused bool, width int) string {
 	l, st := c.L(), c.St
 	inner := width - 4 // border and one cell of padding each side
@@ -478,10 +478,21 @@ func profileCard(c *Ctx, p ops.Profile, focused bool, width int) string {
 	if !p.Saved.IsZero() {
 		saved = st.Muted.Render(l.Fit(i18n.T("ui.accounts.saved", "ago", i18n.Ago(p.Saved.Local(), c.Now())), inner))
 	}
+	last := saved
+	if text, least := ops.Left(p.Limits); text != "" && !p.Saved.IsZero() {
+		style := st.Muted
+		switch {
+		case least < 10:
+			style = st.Fail
+		case least < 25:
+			style = st.Warn
+		}
+		last = style.Render(l.Fit(i18n.T("ui.accounts.left", "left", text), inner))
+	}
 	body := strings.Join([]string{
 		l.Row(dot+" "+name, badge, inner),
 		l.Row(chats, id, inner),
-		l.Pad(saved, inner),
+		l.Pad(last, inner),
 	}, "\n")
 	return st.Box(focused).Padding(0, 1).Render(body)
 }
