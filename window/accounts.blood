@@ -46,7 +46,7 @@ fn accounts(s: State, k: Look, mut v: ui.View<Msg>) {
             }
             group(s, k, mut v)
         }
-        for i in 0..s.now.accounts.len() { if i < 9 { v.key(.Char(49 + i.to_u32()), ui.Mods {}, .Use(i)) } }
+        if s.page == .Accounts && s.sheet == .None { for i in 0..s.now.accounts.len() { if i < 9 { v.key(.Char(49 + i.to_u32()), ui.Mods {}, .Use(i)) } } }
     }
 }
 
@@ -129,7 +129,7 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
     let gauges: f32 = if both { 176.0 } else if seen { 100.0 } else { 24.0 }
 
     let whole = s.called(i)
-    let wide = v.measure_text(whole, font(32.0, DISPLAY))
+    let wide = v.measure_text(drawn(whole), font(32.0, DISPLAY))
     let room = k.col - 32.0 - gauges
     let beside = v.measure_text(a.short, font(13.0, TEXT_MEDIUM)) + if seen { 84.0 } else { 56.0 }
     let full = ui.clamp01(most(room / most(wide, 1.0), 0.6))
@@ -137,7 +137,10 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
     let scale = mix(0.53, full, p)
     let named = v.style(ui.Style { color: .Some(ink), font: font(32.0, DISPLAY), text_trim: .Cap, scale: most(scale, 0.1), anchor_x: 0.0, anchor_y: 0.0 })
     let high = mix(st.strip * 0.5 - 10.3, h - 75.5, near)
-    v.col("name", ui.Box { style: at(mut v, mix(22.0, 24.0, near), high) }) { mut v => v.text("n", name, named) }
+    v.col("name", ui.Box { style: at(mut v, mix(22.0, 24.0, near), high) }) { mut v =>
+        v.text("n", name, named)
+        if name != whole { v.describe_label(whole) }
+    }
 
     // The rings and what is written by them hang on one point, so they stay together on the way.
     let mid = mix(st.strip * 0.5, h - 75.0, near)

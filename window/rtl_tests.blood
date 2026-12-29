@@ -1,0 +1,37 @@
+namespace switcher
+
+/// The same lines as in internal/rtl, whose results come from other programs for this.
+test "a line is drawn joined and in the order it is read" {
+    assert ordered(joined("سلام دنیا")) == "\u{fe8e}\u{fbff}\u{fee7}\u{fea9} \u{fee1}\u{fefc}\u{feb3}"
+    assert ordered(joined("پروژه‌های من")) == "\u{fee6}\u{fee3} \u{fbfc}\u{fe8e}\u{feeb}\u{fee9}\u{fb8a}\u{feed}\u{feae}\u{fb58}"
+    assert ordered(joined("پروژههای من")) == "\u{fee6}\u{fee3} \u{fbfc}\u{fe8e}\u{feec}\u{feeb}\u{fb8a}\u{feed}\u{feae}\u{fb58}"
+    assert ordered(joined("گفت‌وگو")) == "\u{feee}\u{fb94}\u{feed}\u{fe96}\u{fed4}\u{fb94}"
+    assert ordered(joined("کلاس لاله")) == "\u{feea}\u{fedf}\u{fefb} \u{feb1}\u{fefc}\u{fb90}"
+    assert ordered(joined("Claude Code را باز کن")) == "Claude Code \u{fee6}\u{fb90} \u{feaf}\u{fe8e}\u{fe91} \u{fe8d}\u{fead}"
+    assert ordered(joined("نسخه ۲.۰.۳ منتشر شد")) == "\u{feaa}\u{feb7} \u{feae}\u{feb8}\u{fe98}\u{fee8}\u{fee3} \u{6f2}.\u{6f0}.\u{6f3} \u{feea}\u{fea8}\u{feb4}\u{fee7}"
+    assert ordered(joined("۵۴ گفتگو (کار)")) == "(\u{fead}\u{fe8e}\u{fb90}) \u{feee}\u{fb95}\u{fe98}\u{fed4}\u{fb94} \u{6f5}\u{6f4}"
+    assert ordered(joined("مسیر C:\\Users\\pamir")) == "C:\u{5c}Users\u{5c}pamir \u{feae}\u{fbff}\u{feb4}\u{fee3}"
+    assert ordered(joined("Chat: بررسی کد (v2)")) == "Chat: \u{feaa}\u{fb90} \u{fbfd}\u{feb3}\u{fead}\u{feae}\u{fe91} (v2)"
+    assert ordered(joined("سلام Hello دنیا")) == "\u{fe8e}\u{fbff}\u{fee7}\u{fea9} Hello \u{fee1}\u{fefc}\u{feb3}"
+    assert ordered(joined("مُحَمَّد")) == "\u{feaa}\u{fee4}\u{fea4}\u{fee3}"
+    assert ordered(joined("چای ژله گرگ کیک")) == "\u{fb8f}\u{fbff}\u{fb90} \u{fb92}\u{feae}\u{fb94} \u{feea}\u{fedf}\u{fb8a} \u{fbfc}\u{fe8e}\u{fb7c}"
+    assert ordered(joined("قیمت ۱۲٬۳۴۵ تومان")) == "\u{fee5}\u{fe8e}\u{fee3}\u{feee}\u{fe97} \u{6f1}\u{6f2}\u{66c}\u{6f3}\u{6f4}\u{6f5} \u{fe96}\u{fee4}\u{fbff}\u{fed7}"
+    assert ordered(joined("کاملاً")) == "\u{fefc}\u{fee3}\u{fe8e}\u{fb90}"
+    assert ordered(joined("طراحی صفحه‌ی داشبورد (نسخه ۲)")) == "(\u{6f2} \u{feea}\u{fea8}\u{feb4}\u{fee7}) \u{fea9}\u{fead}\u{feee}\u{fe92}\u{feb7}\u{fe8d}\u{fea9} \u{fbfc}\u{feea}\u{fea4}\u{fed4}\u{febb} \u{fbfd}\u{fea3}\u{fe8d}\u{feae}\u{fec3}"
+    assert ordered(joined("بررسی کد ماژول پرداخت…")) == "\u{2026}\u{fe96}\u{fea7}\u{fe8d}\u{fea9}\u{feae}\u{fb58} \u{fedd}\u{feed}\u{fb8a}\u{fe8e}\u{fee3} \u{feaa}\u{fb90} \u{fbfd}\u{feb3}\u{fead}\u{feae}\u{fe91}"
+    assert ordered(joined("work را نگه داشتیم")) == "work \u{fee2}\u{fbff}\u{fe98}\u{feb7}\u{fe8d}\u{fea9} \u{feea}\u{fb95}\u{fee7} \u{fe8d}\u{fead}"
+    assert ordered(joined("۱۲ چت در 2 اکانت")) == "\u{fe96}\u{fee7}\u{fe8e}\u{fb90}\u{fe8d} 2 \u{fead}\u{fea9} \u{fe96}\u{fb7c} \u{6f1}\u{6f2}"
+    assert ordered(joined("سلام 👨‍👩‍👧 دنیا")) == "\u{fe8e}\u{fbff}\u{fee7}\u{fea9} \u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467} \u{fee1}\u{fefc}\u{feb3}"
+    assert ordered(joined("قیمت 12.5% شد")) == "\u{feaa}\u{feb7} %12.5 \u{fe96}\u{fee4}\u{fbff}\u{fed7}"
+    assert ordered(joined("گفتگو «پرداخت» (v2)")) == "(v2) \u{ab}\u{fe96}\u{fea7}\u{fe8d}\u{fea9}\u{feae}\u{fb58}\u{bb} \u{feee}\u{fb95}\u{fe98}\u{fed4}\u{fb94}"
+}
+
+test "a line without persian stays as it is" { assert drawn("Refactor the payment service") == "Refactor the payment service" }
+
+test "a search compares text the way the engine does" {
+    assert fold("طراحی صفحه‌ی داشبورد (نسخه ۲)") == "طراحی صفحهی داشبورد (نسخه 2)"
+    assert fold("كتاب علي ٣٤٥") == "کتاب علی 345"
+    assert fold("Refactor the PAYMENT Service") == "refactor the payment service"
+    assert fold("ÉCOLE Привет Ölçü") == "école привет ölçü"
+    assert fold("کاملاً مُحَمَّد ســلام") == "کاملا محمد سلام"
+}

@@ -49,6 +49,8 @@ struct Toast { text: str, good: bool }
     Theme { name: str }
     Look { name: str }
     Mod
+    /// The field of the page just opened takes the cursor, once it is far enough in to be seen.
+    Point
     Refresh
     Quiet
     Tick
@@ -139,7 +141,14 @@ fn State.start(mut s: State) {
     s.ask(.Switch, move args, "")
 }
 
-fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+/// What is drawn under these keys, one in the other.
+fn place(path: str) -> ui.Id {
+    let id = ui.Id.root()
+    for key in path.split("/") { id = id.child(key) }
+    id
+}
+
+fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Use { at } => {
             if s.going == .Running || at >= s.now.accounts.len() { return }
@@ -156,14 +165,18 @@ fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
             if s.page == .Accounts { s.find = ""; s.only = .None; s.rows = ROWS }
             s.left = page
             s.page = page
+            if page == .Chats { cmds.after(std.time.millis(200), .Point) }
             if page == .Usage { s.ask(.Usage, ["_window-usage"], "") }
         }
         .Back => if s.sheet != .None { s.shut() } else { s.page = .Accounts }
         .Open { sheet } => {
             s.name = if sheet is .Account(at) { s.now.accounts[at].name.clone() } else { "" }
             s.sure = false
+            if sheet == .Add { cmds.after(std.time.millis(200), .Point) }
             if sheet == .None { s.shut() } else { s.sheet = sheet }
         }
+        .Point => if s.sheet == .Add { cmds.focus(place("window/over/sheet/in/skin/in/b/name/in")) }
+            else if s.sheet == .None && s.page == .Chats { cmds.focus(place("window/strip/other/chats/in/skin/page/bar/search/find/in")) }
         .Find { text } => { s.find = move text; s.rows = ROWS }
         .Only { list } => { s.only = list; s.rows = ROWS }
         .More => s.rows += ROWS * 4
@@ -189,7 +202,8 @@ fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         .Theme { name } => { s.now.theme = name.clone(); s.set("window-theme", name) }
         .Look { name } => { s.now.look = name.clone(); s.set("window-look", name) }
         .Mod => { s.copy = MOD.clone(); s.say("Copied. Paste it into Claude Code", true) }
-        .Refresh => if !s.at_work() { s.refresh() }
+        // What a sheet is about may move in the list, and a read ends a countdown.
+        .Refresh => if !s.at_work() && s.sheet == .None && s.going == .No { s.refresh() }
         .Quiet => s.toast = .None
         .Tick => {}
     }
@@ -228,7 +242,8 @@ fn State.finish(mut s: State, job: Job, a: Answer) {
         .Switch => s.refresh() // the card says it already
         .Change => {
             let said = std.json.decode<Said>(a.text) catch { std.json.Bad { .. } => Said {} }
-            s.say(if said.summary != "" { said.summary } else { job.said }, true)
+            // An undo sums up the change it took back.
+            s.say(if said.summary != "" && job.args[0] != "undo" { said.summary } else { job.said }, true)
             s.refresh()
         }
         .Setting => {}
@@ -237,7 +252,7 @@ fn State.finish(mut s: State, job: Job, a: Answer) {
 
 /// The chats a search and the account chosen leave, as places in the snapshot's list.
 fn State.found(s: State) -> Vec<u64> {
-    let q = fold(s.find)
+    let q = fold(s.find.trim())
     [i for i in 0..s.now.chats.len() if s.has(i, q)]
 }
 
@@ -249,13 +264,4 @@ fn State.has(s: State, i: u64, q: str) -> bool {
         if !there { return false }
     }
     c.find.contains(q)
-}
-
-/// The search text as `find` in the snapshot is written, see rtl.Fold: lower case, the Persian
-/// yeh and kaf, no half spaces.
-fn fold(text: str) -> str {
-    let bytes = std.bytes.of_str(text.trim())
-    for c in mut bytes { if c >= 65 && c <= 90 { c += 32 } }
-    let low = std.text.from_utf8_lossy(bytes.view_of())
-    low.replace("ي", "ی").replace("ك", "ک").replace("\u{200c}", "")
 }

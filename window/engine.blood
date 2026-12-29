@@ -81,7 +81,7 @@ fn Engine.find() -> Engine needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
     // The folders a trial runs on, given to the window as they are given to the program.
     let rest: Vec<str> = []
     let args = std.os.args()
-    for i in 1..args.len() {
+    for i in 0..args.len() {
         if args[i] == "--data-dir" || args[i] == "--vault-dir" || args[i] == "--projects-dir" {
             if i + 1 < args.len() { rest.push(args[i].clone()); rest.push(args[i + 1].clone()) }
         }

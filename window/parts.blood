@@ -82,16 +82,17 @@ fn toggle(mut v: ui.View<Msg>, on: bool, k: Look) {
     v.decorative()
 }
 
-/// `text` as far as it fits into `w`, with an ellipsis where it was cut.
+/// `text` as far as it fits into `w`, with an ellipsis where it was cut, ready to be drawn.
 fn fit(mut v: ui.View<Msg>, text: str, f: ui.Font, w: f32) -> str {
-    if v.measure_text(text, f) <= w { return text.clone() }
+    let whole = drawn(text)
+    if v.measure_text(whole, f) <= w { return whole }
     let lo: u64 = 0
     let hi = text.len
     while hi - lo > 1 {
         let mid = (lo + hi) / 2
-        if v.measure_text("${text[0..edge(text, mid)]}…", f) <= w { lo = mid } else { hi = mid }
+        if v.measure_text(drawn("${text[0..edge(text, mid)]}…"), f) <= w { lo = mid } else { hi = mid }
     }
-    "${std.text.trim_end(text[0..edge(text, lo)])}…"
+    drawn("${std.text.trim_end(text[0..edge(text, lo)])}…")
 }
 
 /// The last place at or before `i` where `text` can be cut without splitting a character.
@@ -107,6 +108,7 @@ fn line(mut v: ui.View<Msg>, key: str, text: str, ink: ui.Color, size: f32, face
     let shown = fit(mut v, text, font(size, face), w)
     let st = v.style(ui.Style { color: .Some(ink), font: font(size, face), text_trim: .Cap })
     v.text_box(key, shown, .Hug, .Fixed(size * 1.6), st)
+    if shown != text { v.describe_label(text) }
 }
 
 /// A hairline between two rows.
@@ -150,9 +152,15 @@ fn button(mut v: ui.View<Msg>, key: str, label: str, how: Weight, ready: bool, k
 /// A field for one line of text.
 fn field(mut v: ui.View<Msg>, key: str, label: str, value: str, k: Look, left: f32, send: |move str| -> Msg) {
     let f = font(15.0, TEXT)
-    let st = v.style(ui.Style {
-        corners: .Capsule, bg: .Some(k.veil(0.10)), color: if value == "" { .Some(k.soft) } else { .Some(k.ink) }, font: f
-        caret_ink: .Some(k.ink), pad: ui.Insets { left, top: 0.0, right: 16.0, bottom: 0.0 }
-    })
-    v.field(key, label, value, ui.FieldSpec { h: .Fixed(40.0), font: .Some(f), style: st }, send)
+    let shown = drawn(value)
+    // Persian is written over the field, which would show it in the order it was typed. The
+    // field places its cursor for text that reads right, so the two agree.
+    let over = shown != value
+    let ink = if over { rgb(0x000000, 0.0) } else if value == "" { k.soft } else { k.ink }
+    let pad = ui.Insets { left, top: 10.0, right: 16.0, bottom: 10.0 }
+    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.10)), color: .Some(ink), font: f, caret_ink: .Some(k.ink), pad })
+    v.stack(key, ui.Box { h: .Fixed(40.0) }) { mut v =>
+        v.field("in", label, value, ui.FieldSpec { h: .Fixed(40.0), font: .Some(f), style: st }, send)
+        if over { v.row("over", ui.Box { h: .Fill, align: .Center, pad }) { mut v => v.text("t", shown, words(mut v, k.ink, 15.0, TEXT)); v.decorative() } }
+    }
 }

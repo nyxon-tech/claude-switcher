@@ -13,6 +13,7 @@ fn sheets(s: State, k: Look, mut v: ui.View<Msg>) {
         _ => 232.0
     }
     v.stack("over", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: s.sheet != .None }) }) { mut v =>
+        if s.sheet != .None { v.key(.Escape, ui.Mods {}, .Back) } // the window's own does not reach past a sheet
         let dim: f32 = if k.light { 0.28 } else { 0.50 }
         v.stack("scrim", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(rgb(0x04050a, dim * ui.clamp01(up))) }) }) { mut v =>
             if s.sheet != .None { v.on_click(.Back); v.describe_click_label("Close") }
@@ -51,7 +52,7 @@ fn add(s: State, k: Look, mut v: ui.View<Msg>) {
     let first = if s.now.accounts.len() > 0 { s.called(s.current()) } else { "" }
     heading(mut v, "Add an account", "", k)
     v.col("b", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: EDGE, top: 8.0, right: EDGE, bottom: EDGE } }) { mut v =>
-        v.text("t", if first == "" { "Claude opens signed out, ready for the new account." } else { "${first} is kept. Claude opens signed out, ready for the new account." }, words(mut v, k.soft, 14.0, TEXT))
+        v.text("t", if first == "" { "Claude opens signed out, ready for the new account." } else { drawn("${first} is kept. Claude opens signed out, ready for the new account.") }, words(mut v, k.soft, 14.0, TEXT))
         v.space()
         field(mut v, "name", "A name, like work", s.name, k, 16.0) { move t => .Name(move t) }
         v.key(.Enter, ui.Mods {}, .Add)

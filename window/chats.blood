@@ -65,9 +65,9 @@ fn owners(s: State, k: Look, mut v: ui.View<Msg>) {
     let all: f32 = 44.0
     let sum = all
     let count: f32 = 0.0
-    for l in s.now.lists { if l.chats > 0 { sum += least(v.measure_text(l.label, f), 130.0) + 45.0; count += 1.0 } }
+    for l in s.now.lists { if l.chats > 0 { sum += least(v.measure_text(drawn(l.label), f), 130.0) + 45.0; count += 1.0 } }
     let short = sum > room
-    let named = if s.only is .Some(i) { least(v.measure_text(s.now.lists[i].label, f), 100.0) + 39.0 } else { 0.0 }
+    let named = if s.only is .Some(i) { least(v.measure_text(drawn(s.now.lists[i].label), f), 100.0) + 39.0 } else { 0.0 }
     let each = if named > 0.0 { (room - all - named - 6.0) / most(count - 1.0, 1.0) } else { (room - all) / most(count, 1.0) }
     v.row("owners", ui.Box { gap: 6.0 }) { mut v =>
         chip(mut v, "all", "All", s.only == .None, .None, .Hug, k, .Only(.None))

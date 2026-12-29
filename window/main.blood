@@ -11,6 +11,12 @@ fn draw(s: State, mut v: ui.View<Msg>) {
             v.rect("page", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(rgb(if k.light { 0xf2f2f7 } else { 0x121214 }, 1.0)) }) })
         }
         v.key(.Escape, ui.Mods {}, if s.going is .Waiting(_) { .Cancel } else { .Back })
+        if s.sheet == .None {
+            let held = ui.Mods { cmd: true } // Ctrl on Windows
+            v.key(.Char(102), held, .Go(.Chats)) // f
+            v.key(.Char(110), held, .Open(.Add)) // n
+            v.key(.Char(44), held, .Go(.Settings)) // ,
+        }
         let one = ui.Box { w: .Fixed(k.w), h: .Fill }
         // Two pages wide and held by its right end, which is what moves the left one out of the window.
         v.row("strip", ui.Box { w: .Fixed((2.0 - away) * k.w), h: .Fill, justify: .End }) { mut v =>
@@ -35,7 +41,7 @@ fn other(s: State, k: Look, mut v: ui.View<Msg>) {
 fn toast(s: State, k: Look, mut v: ui.View<Msg>) {
     let working = s.busy == .Some(.Change)
     let up = v.spring("toast", if working || s.toast is .Some(_) { 1.0 } else { 0.0 }, SLIDE)
-    let (text, good) = if working { ("One moment", true) } else if s.toast is .Some(t) { (t.text.clone(), t.good) } else { return }
+    let (text, good) = if working { ("One moment", true) } else if s.toast is .Some(t) { (drawn(t.text), t.good) } else { return }
     let f = font(13.0, TEXT_MEDIUM)
     // A long reason goes on over more lines instead of being cut.
     let wide = least(v.measure_text(text, f) + 1.0, k.col - 60.0)
@@ -82,6 +88,8 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
                 theme: if s.dark() { ui.tokens.Theme.Dark } else { ui.tokens.Theme.Light }
                 motion: if s.now.still { .Reduced } else { .Full }
             })
+            // The times and limits shown go on while the window stays open.
+            sh.every("fresh", std.time.millis(60000), .Refresh)
             if s.at_work() { sh.every("job", std.time.millis(20), .Tick) }
             if s.going is .Waiting(_) { sh.every("count", std.time.millis(100), .Count) }
             if s.toast is .Some(t) { sh.every("toast${s.toasts}", std.time.millis(if t.good { 4000 } else { 9000 }), .Quiet) }
@@ -136,8 +144,9 @@ fn State.pose(mut s: State, args: Vec<str>) {
         let msg: Msg = if args[i] == "chats" { .Go(.Chats) } else if args[i] == "usage" { .Go(.Usage) } else if args[i] == "activity" { .Go(.Activity) }
             else if args[i] == "settings" { .Go(.Settings) } else if args[i] == "add" { .Open(.Add) } else if args[i] == "tidy" { .Open(.Tidy) }
             else if args[i] == "account" { .Open(.Account(0)) } else if args[i] == "chat" { .Open(.Chat(0)) }
-            else if args[i] == "switch" { .Use(1) } else if args[i] == "undo" { .Undo } else { .Refresh }
+            else if args[i] == "search" { .Go(.Chats) } else if args[i] == "switch" { .Use(1) } else if args[i] == "undo" { .Undo } else { .Refresh }
         on(mut s, move msg, mut cmds)
+        if args[i] == "search" { on(mut s, .Find("صفحه‌ی داشبورد (نسخه ۲)"), mut cmds) }
     }
 }
 

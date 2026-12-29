@@ -148,3 +148,23 @@ test "the reason of a refusal is its line without the mark" {
     assert reason("› closing\n  ✗ There is no profile “x”.\n  See --help\n") == "There is no profile “x”."
     assert reason("panic: no") == "panic: no"
 }
+
+test "an undo says so instead of naming the change it took back" {
+    let s = sample()
+    tell(mut s, .Undo)
+    let job = s.todo.remove(0)?
+    s.finish(job, Answer { ok: true, text: r#"{"summary":"Copied 1 chat to work"}"# })
+    assert s.toast is .Some(t) && t.good && t.text == "Undone"
+}
+
+test "nothing is read again under an open sheet or in a countdown" {
+    let s = sample()
+    tell(mut s, .Open(.Add))
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 0
+    tell(mut s, .Back)
+    s.now.running = true
+    tell(mut s, .Use(0))
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 0 && s.going is .Waiting(_)
+}
