@@ -4,6 +4,7 @@
 	"window.until": "Used up until {time}",
 	"window.refills": "Refills at {time}",
 	"window.unsaved": "Saved when you switch away",
+	"window.new": "New account",
 	"window.unnamed": "Give it a name to keep it",
 	"window.usage.none": "No tokens yet"
 }

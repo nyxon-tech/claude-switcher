@@ -80,8 +80,8 @@ func TestWindowUnnamedAccount(t *testing.T) {
 	colours := map[int]bool{}
 	for _, l := range w.Lists {
 		colours[l.Colour] = true
-		if l.SignedIn && l.Colour != last.Colour {
-			t.Errorf("the chats of the account in use have colour %d, its card %d", l.Colour, last.Colour)
+		if l.SignedIn && (l.Colour != last.Colour || l.Label != "New account") {
+			t.Errorf("the chats of the account in use = %+v, its card has colour %d", l, last.Colour)
 		}
 	}
 	if len(colours) != 4 {

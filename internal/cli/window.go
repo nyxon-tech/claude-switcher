@@ -115,7 +115,11 @@ func (a *app) fillWindow(s *windowState) error {
 	s.Running, s.SignedIn = st.Running, st.Account != ""
 
 	for _, l := range st.Lists {
-		s.Lists = append(s.Lists, windowList{Label: l.Label, Ref: l.Account + "/" + l.Org, SignedIn: l.SignedIn, Chats: l.Chats})
+		label := l.Label
+		if l.SignedIn && len(l.Profiles) == 0 { // its card is called this, until it has a name
+			label = i18n.T("window.new")
+		}
+		s.Lists = append(s.Lists, windowList{Label: label, Ref: l.Account + "/" + l.Org, SignedIn: l.SignedIn, Chats: l.Chats})
 	}
 	chats, err := env.Chats(st.Lists...)
 	if err != nil {

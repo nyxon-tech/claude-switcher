@@ -1,7 +1,7 @@
 name: window
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     paths: &paths ["window/**", "internal/cli/*window.go", "internal/update/**", "scripts/window-*", ".github/workflows/window.yml"]
   pull_request:
     paths: *paths
