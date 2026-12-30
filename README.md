@@ -68,7 +68,21 @@ It opens as Liquid Glass. The other theme is coloured cards, and both come light
   <img src="./assets/readme/themes.webp" width="100%" alt="The two themes, Liquid Glass and coloured cards, each in dark and light">
 </p>
 
-The window is written in [Blood](https://github.com/anomalyco/blood), a young language that draws straight on the graphics card. It is about 2 MB, has no browser inside, and reads nothing of Claude's itself: the program behind it does, the same one you use in the terminal. The window is new, so if something in it goes wrong, please [tell us](https://github.com/nyxon-tech/claude-switcher/issues); the terminal app does the same work.
+### Small and fast
+
+<p align="center">
+  <a href="https://github.com/anomalyco/blood"><img src="./assets/readme/blood.svg" width="230" alt="Blood"></a>
+</p>
+
+The window is written in [Blood](https://github.com/anomalyco/blood), a young language that makes one small native program and draws straight on the graphics card. There is no browser inside.
+
+| 2 MB | under 1 ms | 0.1% | 0 |
+| :-: | :-: | :-: | :-: |
+| the whole window | to build a frame, where a 60 Hz screen waits 16.7 ms for one | of the processor while it is open and at rest | reads while another window is in front |
+
+<sub>Processor and reads were measured on a laptop with Windows 11. Settings shows how fast your own computer builds a frame.</sub>
+
+The window reads nothing of Claude's itself: the program behind it does, the same one you use in the terminal. The window is new, so if something in it goes wrong, please [tell us](https://github.com/nyxon-tech/claude-switcher/issues); the terminal app does the same work.
 
 ## Inside Claude
 
@@ -196,12 +210,14 @@ Claude Switcher started as a fork of **[claude-profile-switcher](https://github.
 
 Two forks of this project gave back to it. Sync comes from **[@Xxx00xxX33](https://github.com/Xxx00xxX33/claude-switcher)**, and the login changes that happen whole or not at all from **[@JittoJoseph](https://github.com/JittoJoseph/claude-switcher)**.
 
-The terminal app is built with [Bubble Tea, Lip Gloss and Fang](https://github.com/charmbracelet) by Charm, the window with [Blood](https://github.com/anomalyco/blood) and the typeface [Inter](https://rsms.me/inter/).
+The terminal app is built with [Bubble Tea, Lip Gloss and Fang](https://github.com/charmbracelet) by Charm, the window with [Blood](https://github.com/anomalyco/blood) and Nyxon, our own typeface. The files in [window/fonts](./window/fonts/LICENSE.txt) have licences of their own; everything else is under the [MIT License](./LICENSE).
 
 Unofficial. Not affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic.
 
 <p align="center">
-  <a href="https://github.com/nyxon-tech"><img src="./assets/readme/made-by-nyxon.svg" width="250" alt="Made by Nyxon"></a>
+  <a href="https://github.com/nyxon-tech"><img src="./assets/readme/made-by-nyxon.svg" width="220" alt="Made by Nyxon"></a>
   &nbsp;
-  <a href="https://github.com/Emadhabibnia1385"><img src="./assets/readme/powered-by-emad.svg" width="250" alt="Powered by Emad Habibnia"></a>
+  <a href="https://github.com/Emadhabibnia1385"><img src="./assets/readme/powered-by-emad.svg" width="220" alt="Powered by Emad Habibnia"></a>
+  &nbsp;
+  <a href="https://github.com/Parsa5436"><img src="./assets/readme/powered-by-parsa.svg" width="290" alt="Powered by Parsa Amirabadi Zadeh"></a>
 </p>

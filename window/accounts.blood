@@ -41,9 +41,11 @@ fn accounts(s: State, k: Look, mut v: ui.View<Msg>) {
             if st.all <= st.room + 0.5 { cards(s, k, st, HEAD, mut v) } else {
                 v.col("more", ui.Box { pad: ui.Insets { left: 0.0, top: HEAD, right: 0.0, bottom: 0.0 } }) { mut v =>
                     v.scroll("cards", ui.Box { h: .Fixed(st.room + 8.0) }) { mut v =>
-                        v.stack("all", ui.Box { h: .Fixed(st.all) }) { mut v => cards(s, k, st, 0.0, mut v) }
+                        v.stack("all", ui.Box { h: .Fixed(st.all + REST) }) { mut v => cards(s, k, st, 0.0, mut v) }
                     }
                 }
+                haze(mut v, "above", k, HEAD + RISE, HEAD)
+                haze(mut v, "below", k, HEAD + st.room + 8.0 - SINK, HEAD + st.room + 8.0)
             }
             group(s, k, mut v)
         }
@@ -98,9 +100,9 @@ fn card(s: State, i: u64, k: Look, st: Stack, top: f32, mut v: ui.View<Msg>) {
                 v.on_right_click(.Open(.Account(i)))
                 if k.glass {
                     let dye = if k.light { mix(0.40, 0.34, near) } else { mix(0.66, 0.42, near) }
-                    glass(mut v, k.sky, x + k.dx, k.dy + HEAD + 12.0 + y, k.col, h, r, Body {
+                    glass(mut v, k.sky, Slab { x: x + k.dx, y: k.dy + HEAD + 12.0 + y, w: k.col, h, r, body: Body {
                         bend: 62.0, blur: 40.0, tint: ray(paint.tint), dye: if k.solid { 0.90 } else { dye }, lift: (if k.light { 0.34 } else { 0.0 }) + 0.07 * lit
-                    })
+                    } })
                 } else { colours(mut v, paint, k.col, h, HERO, 0.34 * (1.0 - near) * (1.0 - 0.6 * lit)) }
                 face(s, i, k, st, h, p, over, ink, ring_ink, mut v)
             }

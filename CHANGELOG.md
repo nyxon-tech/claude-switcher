@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0
+
+- The window wears **Nyxon**, our own typeface, in English and in Persian, on Windows and on the Mac.
+- **Lists sink softly into their panel** where they go on, instead of being cut off at its edge.
+- Settings tells what the window is written in, [Blood](https://github.com/anomalyco/blood), and how long your computer takes to build one of its frames.
+- The accounts a chat can go to show that there are more of them than fit.
+
 ## 4.0.0
 
 Claude Switcher has a window, and a button inside Claude itself.

@@ -16,13 +16,55 @@ fn Look.body(k: Look, kind: Pane) -> Body {
     }
 }
 
+fn Look.slab(k: Look, p: Place, kind: Pane) -> Slab { Slab { x: p.x + k.dx, y: p.y + k.dy, w: p.w, h: p.h, r: p.r, body: k.body(kind) } }
+fn Look.fill(k: Look, kind: Pane) -> u32 { if k.light { 0xffffff } else if kind == .Sheet { 0x2c2c30 } else { 0x242427 } }
+
+/// How far a list sinks into its panel at its lower and its upper edge, and the room it keeps
+/// free at its end so that its last line comes out of it whole.
+const SINK: f32 = 38.0
+const RISE: f32 = 14.0
+const REST: f32 = 36.0
+
+/// The soft edge of a list on the panel at `p`: what goes on past it sinks in between `from`, where
+/// nothing is hidden yet, and `to`. The list keeps as much room free at its end.
+fn sink(mut v: ui.View<Msg>, key: str, k: Look, p: Place, kind: Pane, from: f32, to: f32) {
+    let top = least(from, to)
+    let tall = most(from, to) - top
+    if k.glass {
+        v.stack(key, ui.Box { w: .Fixed(p.w), h: .Fixed(p.h) }) { mut v => mist(mut v, k.sky, k.slab(p, kind), from, to) }
+    } else {
+        v.col(key, ui.Box { w: .Fixed(p.w), style: at(mut v, 0.0, top) }) { mut v => thin(mut v, rgb(k.fill(kind), 1.0), p.w, tall, from < to) }
+    }
+    v.decorative()
+}
+
+/// The same for cards that lie on nothing but the page, across the whole window.
+fn haze(mut v: ui.View<Msg>, key: str, k: Look, from: f32, to: f32) {
+    let top = least(from, to)
+    let tall = most(from, to) - top
+    if k.glass {
+        v.stack(key, ui.Box { w: .Fixed(k.w), h: .Fixed(k.h) }) { mut v => k.sky.mist(k.w, k.dx, k.dy, from, to, mut v) }
+    } else {
+        v.col(key, ui.Box { w: .Fixed(k.w), style: at(mut v, 0.0, top) }) { mut v => thin(mut v, rgb(if k.light { 0xf2f2f7 } else { 0x121214 }, 1.0), k.w, tall, from < to) }
+    }
+    v.decorative()
+}
+
+/// The same on a plain page.
+fn thin(mut v: ui.View<Msg>, ink: ui.Color, w: f32, tall: f32, down: bool) {
+    let none = ink.with_alpha(0.0)
+    let whole = tall * 0.2
+    if !down { v.rect("whole", ui.Box { w: .Fixed(w), h: .Fixed(whole), style: v.style(ui.Style { bg: .Some(ink) }) }) }
+    v.rect("fade", ui.Box { w: .Fixed(w), h: .Fixed(tall - whole), style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: if down { none } else { ink }, to: if down { ink } else { none }, vertical: true }) }) })
+    if down { v.rect("whole", ui.Box { w: .Fixed(w), h: .Fixed(whole), style: v.style(ui.Style { bg: .Some(ink) }) }) }
+}
+
 /// A panel at `p`, clipped to its own rounded shape. `body` draws in its coordinates.
 fn pane(mut v: ui.View<Msg>, key: str, k: Look, p: Place, kind: Pane, body: |mut ui.View<Msg>| -> ()) {
     let size = ui.Box { w: .Fixed(p.w), h: .Fixed(p.h) }
     let shade = kind == .Sheet || !k.glass
-    let fill = if k.light { 0xffffff } else if kind == .Sheet { 0x2c2c30 } else { 0x242427 }
     let skin = v.style(if k.glass { ui.Style { radius: p.r, clip_children: true } } else {
-        ui.Style { radius: p.r, corners: .Squircle, clip_children: true, bg: .Some(rgb(fill, 1.0)) }
+        ui.Style { radius: p.r, corners: .Squircle, clip_children: true, bg: .Some(rgb(k.fill(kind), 1.0)) }
     })
     v.col(key, ui.Box { w: .Fixed(p.x + p.w), style: at(mut v, p.x, p.y) }) { mut v =>
         v.stack("in", size) { mut v =>
@@ -32,7 +74,7 @@ fn pane(mut v: ui.View<Msg>, key: str, k: Look, p: Place, kind: Pane, body: |mut
                 v.decorative()
             }
             v.stack("skin", ui.Box { style: skin, ..size }) { mut v =>
-                if k.glass { glass(mut v, k.sky, p.x + k.dx, p.y + k.dy, p.w, p.h, p.r, k.body(kind)) }
+                if k.glass { glass(mut v, k.sky, k.slab(p, kind)) }
                 body(mut v)
             }
             if k.glass { shine(mut v, p.w, p.h, p.r) }
@@ -66,7 +108,7 @@ fn colours(mut v: ui.View<Msg>, p: Paint, w: f32, h: f32, full: f32, rest: f32) 
             let y1 = (j + 1).to_f32() / ny.to_f32() * h
             cell(mut v, x0 * w, y0, x1 * w, y1
                 lit(p, x0, y0 / full).mix_srgb(deep, rest), lit(p, x1, y0 / full).mix_srgb(deep, rest)
-                lit(p, x0, y1 / full).mix_srgb(deep, rest), lit(p, x1, y1 / full).mix_srgb(deep, rest))
+                lit(p, x0, y1 / full).mix_srgb(deep, rest), lit(p, x1, y1 / full).mix_srgb(deep, rest), LAP)
         }
     }
 }

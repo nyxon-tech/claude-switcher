@@ -28,7 +28,7 @@ fn dot(mut v: ui.View<Msg>, key: str, ink: ui.Color, k: Look) {
 
 fn chats(s: State, k: Look, mut v: ui.View<Msg>) {
     let found = s.found()
-    page(mut v, "chats", "Chats", k, k.h) { mut v =>
+    page(mut v, "chats", "Chats", k, k.h, if s.now.lists.len() > 1 { 103.0 } else { 63.0 }) { mut v =>
         v.col("bar", ui.Box { gap: 12.0, pad: ui.Insets { left: 12.0, top: 12.0, right: 12.0, bottom: 10.0 } }) { mut v =>
             v.stack("search", ui.Box {}) { mut v =>
                 field(mut v, "find", "Search", s.find, true, k, 38.0) { move t => .Find(move t) }
@@ -46,6 +46,7 @@ fn chats(s: State, k: Look, mut v: ui.View<Msg>) {
                 if most < found.len() {
                     v.col("more", ui.Box { pad: ui.Insets.xy(16.0, 12.0) }) { mut v => button(mut v, "b", "Show ${found.len() - most} more", .Plain, true, k, .More) }
                 }
+                v.rect("end", ui.Box { h: .Fixed(REST) })
             }
         }
     }

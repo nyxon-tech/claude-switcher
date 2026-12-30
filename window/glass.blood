@@ -62,9 +62,9 @@ fn Sky.at(s: Sky, x: f32, y: f32, blur: f32) -> Ray {
 /// shine through. So each one reaches a little under the next.
 const LAP: f32 = 0.6
 const SHARP: u32 = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
-fn cell(mut v: ui.View<Msg>, x0: f32, y0: f32, x1: f32, y1: f32, a: ui.Color, b: ui.Color, c: ui.Color, d: ui.Color) {
-    let x = x1 + LAP
-    let y = y1 + LAP
+fn cell(mut v: ui.View<Msg>, x0: f32, y0: f32, x1: f32, y1: f32, a: ui.Color, b: ui.Color, c: ui.Color, d: ui.Color, lap: f32) {
+    let x = x1 + lap
+    let y = y1 + lap
     v.tri(ui.engine.tri_inst(x0, y0, x, y0, x0, y, a, b, c, 1.0, ui.engine.NO_CLIP, SHARP))
     v.tri(ui.engine.tri_inst(x, y0, x, y, x0, y, b, d, c, 1.0, ui.engine.NO_CLIP, SHARP))
 }
@@ -81,7 +81,7 @@ fn Sky.draw(s: Sky, w: f32, nx: u64, ny: u64, mut v: ui.View<Msg>) {
             let y = j.to_f32() * dy
             let now = s.at(x, y, 34.0 * s.unit).color()
             if i > 0 {
-                if j > 0 { cell(mut v, x - dx, y - dy, x, y, above[i - 1], above[i], left, now) }
+                if j > 0 { cell(mut v, x - dx, y - dy, x, y, above[i - 1], above[i], left, now, LAP) }
                 above[i - 1] = left
             }
             left = now
@@ -108,38 +108,44 @@ fn cut(i: u64, n: u64, len: f32) -> f32 {
 @derive(Copy) struct Body { bend: f32, blur: f32, tint: Ray, dye: f32, lift: f32 }
 
 /// A piece of glass at `x`, `y` in the window, filling the box it is drawn in.
-fn glass(mut v: ui.View<Msg>, s: Sky, x: f32, y: f32, w: f32, h: f32, radius: f32, b: Body) {
-    let nx = cuts(w)
-    let ny = cuts(h)
-    let white = ray(0xffffff)
+@derive(Copy) struct Slab { x: f32, y: f32, w: f32, h: f32, r: f32, body: Body }
+
+/// The light that comes through the glass at a point of it.
+fn Slab.at(g: Slab, s: Sky, lx: f32, ly: f32) -> ui.Color {
+    let bezel = if g.h < 86.0 { g.h * 0.28 } else { 24.0 }
+    // How deep inside the rounded rim this point lies, and the way out.
+    let qx = (lx - g.w * 0.5).abs() - (g.w * 0.5 - g.r)
+    let qy = (ly - g.h * 0.5).abs() - (g.h * 0.5 - g.r)
+    let ox = most(qx, 0.0)
+    let oy = most(qy, 0.0)
+    let o = (ox * ox + oy * oy).sqrt()
+    let deep = g.r - o - least(most(qx, qy), 0.0)
+    let sx: f32 = if lx < g.w * 0.5 { -1.0 } else { 1.0 }
+    let sy: f32 = if ly < g.h * 0.5 { -1.0 } else { 1.0 }
+    let ax = if o > 0.001 { ox / o * sx } else if qx > qy { sx } else { 0.0 }
+    let ay = if o > 0.001 { oy / o * sy } else if qx > qy { 0.0 } else { sy }
+    let t = ui.clamp01(1.0 - deep / bezel)
+    let push = g.body.bend * t * t * t * (bezel / 24.0)
+    let c = s.at(g.x + lx - ax * push, g.y + ly - ay * push, g.body.blur * s.unit)
+    c = c.to(g.body.tint, g.body.dye * (1.0 - 0.6 * t * t)) // the rim is clearer than the middle
+    // Light gathers on the side it comes from and leaves on the far one.
+    let facing = ui.clamp01(-(ax * 0.5 + ay * 0.87))
+    c.to(ray(0xffffff), g.body.lift + t * t * (0.06 + 0.24 * facing)).color()
+}
+
+fn glass(mut v: ui.View<Msg>, s: Sky, g: Slab) {
+    let nx = cuts(g.w)
+    let ny = cuts(g.h)
     let above: [ui.Color; 64] = [ui.Color.clear(); 64]
-    let bezel = if h < 86.0 { h * 0.28 } else { 24.0 }
     let py: f32 = 0.0
     for j in 0..ny {
-        let ly = cut(j, ny, h)
+        let ly = cut(j, ny, g.h)
         let left = ui.Color.clear()
         let px: f32 = 0.0
         for i in 0..nx {
-            let lx = cut(i, nx, w)
-            // How deep inside the rounded rim this point lies, and the way out.
-            let qx = (lx - w * 0.5).abs() - (w * 0.5 - radius)
-            let qy = (ly - h * 0.5).abs() - (h * 0.5 - radius)
-            let ox = most(qx, 0.0)
-            let oy = most(qy, 0.0)
-            let o = (ox * ox + oy * oy).sqrt()
-            let deep = radius - o - least(most(qx, qy), 0.0)
-            let sx: f32 = if lx < w * 0.5 { -1.0 } else { 1.0 }
-            let sy: f32 = if ly < h * 0.5 { -1.0 } else { 1.0 }
-            let ax = if o > 0.001 { ox / o * sx } else if qx > qy { sx } else { 0.0 }
-            let ay = if o > 0.001 { oy / o * sy } else if qx > qy { 0.0 } else { sy }
-            let t = ui.clamp01(1.0 - deep / bezel)
-            let push = b.bend * t * t * t * (bezel / 24.0)
-            let c = s.at(x + lx - ax * push, y + ly - ay * push, b.blur * s.unit)
-            c = c.to(b.tint, b.dye * (1.0 - 0.6 * t * t)) // the rim is clearer than the middle
-            // Light gathers on the side it comes from and leaves on the far one.
-            let facing = ui.clamp01(-(ax * 0.5 + ay * 0.87))
-            let now = c.to(white, b.lift + t * t * (0.06 + 0.24 * facing)).color()
-            if i > 0 && j > 0 { cell(mut v, px, py, lx, ly, above[i - 1], above[i], left, now) }
+            let lx = cut(i, nx, g.w)
+            let now = g.at(s, lx, ly)
+            if i > 0 && j > 0 { cell(mut v, px, py, lx, ly, above[i - 1], above[i], left, now, LAP) }
             if i > 0 { above[i - 1] = left }
             left = now
             px = lx
@@ -148,6 +154,57 @@ fn glass(mut v: ui.View<Msg>, s: Sky, x: f32, y: f32, w: f32, h: f32, radius: f3
         py = ly
     }
 }
+
+/// The glass once more, over what scrolls on it: clear at `from`, whole at `to`. A list that goes
+/// on sinks into its panel there, and an empty end shows no difference.
+fn mist(mut v: ui.View<Msg>, s: Sky, g: Slab, from: f32, to: f32) {
+    let nx = cuts(g.w)
+    let above: [ui.Color; 64] = [ui.Color.clear(); 64]
+    for j in 0..MIST + 1 {
+        // The mesh is drawn from the top down, whichever way it thins out.
+        let q = j.to_f32() / MIST.to_f32()
+        let ly = if from < to { mix(from, to, q) } else { mix(to, from, q) }
+        let a = thick(if from < to { q } else { 1.0 - q })
+        let py = if from < to { mix(from, to, (j.to_f32() - 1.0) / MIST.to_f32()) } else { mix(to, from, (j.to_f32() - 1.0) / MIST.to_f32()) }
+        let left = ui.Color.clear()
+        let px: f32 = 0.0
+        for i in 0..nx {
+            let lx = cut(i, nx, g.w)
+            let now = g.at(s, lx, ly).with_alpha(a)
+            // No lap here: where two half clear cells lie on each other, a line would show.
+            if i > 0 && j > 0 { cell(mut v, px, py, lx, ly, above[i - 1], above[i], left, now, 0.0) }
+            if i > 0 { above[i - 1] = left }
+            left = now
+            px = lx
+        }
+        above[nx - 1] = left
+    }
+}
+/// The same with the picture itself.
+fn Sky.mist(s: Sky, w: f32, dx: f32, dy: f32, from: f32, to: f32, mut v: ui.View<Msg>) {
+    let above: [ui.Color; 49] = [ui.Color.clear(); 49]
+    for j in 0..MIST + 1 {
+        let q = j.to_f32() / MIST.to_f32()
+        let down = from < to
+        let a = thick(if down { q } else { 1.0 - q })
+        let step = (from - to).abs() / MIST.to_f32()
+        let y = least(from, to) + j.to_f32() * step
+        let left = ui.Color.clear()
+        for i in 0..49u64 {
+            let x = i.to_f32() * w / 48.0
+            let now = s.at(x + dx, y + dy, 34.0 * s.unit).color().with_alpha(a)
+            if i > 0 {
+                if j > 0 { cell(mut v, x - w / 48.0, y - step, x, y, above[i - 1], above[i], left, now, 0.0) }
+                above[i - 1] = left
+            }
+            left = now
+        }
+        above[48] = left
+    }
+}
+const MIST: u64 = 6
+/// How much is covered on the way: all of it a little before the end, so no letter shines through there.
+fn thick(q: f32) -> f32 { soften(q * 1.25) }
 
 /// The bright thread along the rim.
 fn shine(mut v: ui.View<Msg>, w: f32, h: f32, radius: f32) {

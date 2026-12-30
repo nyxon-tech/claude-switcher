@@ -18,7 +18,8 @@ fn sheets(s: State, k: Look, mut v: ui.View<Msg>) {
         v.stack("scrim", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(rgb(0x04050a, dim * ui.clamp01(up))) }) }) { mut v =>
             if s.sheet != .None { v.on_click(.Back); v.describe_click_label("Close") }
         }
-        pane(mut v, "sheet", Look { dy: 0.0, ..k }, Place { x: k.left, y: k.dy + k.h - SIDE - h + (1.0 - up) * (h + SIDE + 40.0), w: k.col, h, r: 30.0 }, .Sheet) { mut v =>
+        let p = Place { x: k.left, y: k.dy + k.h - SIDE - h + (1.0 - up) * (h + SIDE + 40.0), w: k.col, h, r: 30.0 }
+        pane(mut v, "sheet", Look { dy: 0.0, ..k }, p, .Sheet) { mut v =>
             // Takes the presses that hit nothing on the sheet, which would fall through and close it.
             v.stack("floor", ui.Box { w: .Fixed(k.col), h: .Fixed(h) }) { mut v => v.on_click(.Tick); v.describe_traversal(-1); v.decorative() }
             v.col("in", ui.Box { h: .Fill }) { mut v =>
@@ -29,6 +30,11 @@ fn sheets(s: State, k: Look, mut v: ui.View<Msg>) {
                     _ => add(s, k, mut v)
                 }
             }
+            // With more accounts than the sheet holds, the half one at its end says that they go on.
+            if what is .Chat { at } { if s.missing(at).len() > 4 {
+                let end = h - chat_foot(s, at)
+                sink(mut v, "below", Look { dy: 0.0, ..k }, p, .Sheet, end - 28.0, end)
+            } }
         }
     }
 }
@@ -106,8 +112,12 @@ fn State.missing(s: State, at: u64) -> Vec<u64> {
 
 fn chat_height(s: State, at: u64) -> f32 {
     let rows = s.missing(at).len()
-    let shown = if rows > 4 { 4 } else { rows }
-    84.0 + (if rows == 0 { 30.0 } else { shown.to_f32() * 48.0 + if s.now.running { 24.0 } else { 0.0 } }) + if s.now.chats[at].lost { 46.0 } else { 66.0 }
+    TO + (if rows == 0 { 30.0 } else { least(rows.to_f32(), 4.5) * 48.0 }) + chat_foot(s, at)
+}
+/// Where the accounts a chat can go to begin, and what comes after them.
+const TO: f32 = 84.0
+fn chat_foot(s: State, at: u64) -> f32 {
+    (if s.now.running && s.missing(at).len() > 0 { 24.0 } else { 0.0 }) + if s.now.chats[at].lost { 46.0 } else { 66.0 }
 }
 
 fn about_chat(s: State, at: u64, k: Look, mut v: ui.View<Msg>) {

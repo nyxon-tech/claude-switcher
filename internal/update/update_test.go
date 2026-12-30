@@ -240,7 +240,7 @@ func TestWindow(t *testing.T) {
 		return win.Install(context.Background(), http.DefaultClient, version, "claude-switcher")
 	}
 	for _, v := range []string{"4.0.0", "4.0.1"} { // over nothing, then over itself
-		serve(map[string]string{"claude-switcher-window.exe": "window " + v, "fonts/Inter-Regular.otf": "font"})
+		serve(map[string]string{"claude-switcher-window.exe": "window " + v, "fonts/Nyxon-Regular.ttf": "font"})
 		if err := install(v); err != nil {
 			t.Fatal(err)
 		}

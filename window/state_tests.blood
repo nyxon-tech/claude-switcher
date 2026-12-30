@@ -232,3 +232,14 @@ test "nothing is read again under an open sheet or in a countdown" {
     tell(mut s, .Refresh)
     assert s.todo.len() == 0 && s.going is .Waiting(_)
 }
+
+test "a frame's time is told in tenths, and one slow frame hardly moves it" {
+    let p = Pace {}
+    p.count(180000)
+    assert p.said() == "0.2 ms"
+    p.count(900000)
+    assert p.said() == "0.3 ms"
+    let quick = Pace {}
+    quick.count(20000)
+    assert quick.said() == "< 0.1 ms"
+}

@@ -78,7 +78,21 @@ curl -fsSL https://raw.githubusercontent.com/nyxon-tech/claude-switcher/main/ins
   <img src="./assets/readme/themes.webp" width="100%" alt="دو تم پنجره، Liquid Glass و کارت‌های رنگی، هر کدام تیره و روشن">
 </p>
 
-این پنجره با [Blood](https://github.com/anomalyco/blood) نوشته شده است؛ زبان تازه‌ای که مستقیم روی کارت گرافیک رسم می‌کند. حجم آن حدود ۲ مگابایت است و مرورگری داخلش نیست. خود پنجره به داده‌های Claude دست نمی‌زند؛ این کار را برنامه‌ی پشت آن انجام می‌دهد، همان که در ترمینال هم استفاده می‌کنید. پنجره تازه است؛ اگر جایی درست کار نکرد [به ما بگویید](https://github.com/nyxon-tech/claude-switcher/issues). برنامه‌ی ترمینال همان کارها را انجام می‌دهد.
+### کوچک و سریع
+
+<p align="center">
+  <a href="https://github.com/anomalyco/blood"><img src="./assets/readme/blood.svg" width="230" alt="Blood"></a>
+</p>
+
+این پنجره با [Blood](https://github.com/anomalyco/blood) نوشته شده است؛ زبان تازه‌ای که یک برنامه‌ی بومی کوچک می‌سازد و مستقیم روی کارت گرافیک رسم می‌کند. مرورگری داخلش نیست.
+
+| ۲ مگابایت | کمتر از ۱ میلی‌ثانیه | ۰٫۱٪ | صفر |
+| :-: | :-: | :-: | :-: |
+| حجم کل پنجره | برای ساختن هر فریم؛ نمایشگر ۶۰ هرتز برای هر فریم ۱۶٫۷ میلی‌ثانیه وقت می‌دهد | مصرف پردازنده وقتی باز است و کاری نمی‌کند | بار خواندن فایل وقتی پنجره‌ی دیگری جلوی آن است |
+
+<sub>مصرف پردازنده و خواندن فایل روی یک لپ‌تاپ با ویندوز ۱۱ اندازه گرفته شده است. صفحه‌ی Settings نشان می‌دهد کامپیوتر خودتان هر فریم را در چه زمانی می‌سازد.</sub>
+
+خود پنجره به داده‌های Claude دست نمی‌زند؛ این کار را برنامه‌ی پشت آن انجام می‌دهد، همان که در ترمینال هم استفاده می‌کنید. پنجره تازه است؛ اگر جایی درست کار نکرد [به ما بگویید](https://github.com/nyxon-tech/claude-switcher/issues). برنامه‌ی ترمینال همان کارها را انجام می‌دهد.
 
 ## داخل خود Claude
 
@@ -250,14 +264,16 @@ go run ./cmd/claude-switcher
 
 دو فورک از همین پروژه هم به آن برگشته‌اند. یکی کردن فهرست‌ها از کار **[@Xxx00xxX33](https://github.com/Xxx00xxX33/claude-switcher)** آمده است و تغییر ورودی که یا کامل انجام می‌شود یا اصلاً، از کار **[@JittoJoseph](https://github.com/JittoJoseph/claude-switcher)**.
 
-برنامه‌ی ترمینال با [Bubble Tea، Lip Gloss و Fang](https://github.com/charmbracelet) از Charm ساخته شده است و پنجره با [Blood](https://github.com/anomalyco/blood) و فونت [Inter](https://rsms.me/inter/).
+برنامه‌ی ترمینال با [Bubble Tea، Lip Gloss و Fang](https://github.com/charmbracelet) از Charm ساخته شده است و پنجره با [Blood](https://github.com/anomalyco/blood) و Nyxon، فونت خودمان. فایل‌های [window/fonts](./window/fonts/LICENSE.txt) مجوز خودشان را دارند و بقیه‌ی پروژه زیر [مجوز MIT](./LICENSE) است.
 
 این پروژه غیررسمی است، به Anthropic وابسته نیست و تأیید آن را ندارد. نام Claude علامت تجاری Anthropic است.
 
 </div>
 
 <p align="center">
-  <a href="https://github.com/nyxon-tech"><img src="./assets/readme/made-by-nyxon.svg" width="250" alt="Made by Nyxon"></a>
+  <a href="https://github.com/nyxon-tech"><img src="./assets/readme/made-by-nyxon.svg" width="220" alt="Made by Nyxon"></a>
   &nbsp;
-  <a href="https://github.com/Emadhabibnia1385"><img src="./assets/readme/powered-by-emad.svg" width="250" alt="Powered by Emad Habibnia"></a>
+  <a href="https://github.com/Emadhabibnia1385"><img src="./assets/readme/powered-by-emad.svg" width="220" alt="Powered by Emad Habibnia"></a>
+  &nbsp;
+  <a href="https://github.com/Parsa5436"><img src="./assets/readme/powered-by-parsa.svg" width="290" alt="Powered by Parsa Amirabadi Zadeh"></a>
 </p>
