@@ -2,13 +2,20 @@
 namespace switcher
 
 /// A page: the way back, its name, and one panel that holds everything, as tall as what is in it.
-fn page(mut v: ui.View<Msg>, key: str, name: str, k: Look, tall: f32, body: |mut ui.View<Msg>| -> ()) {
+/// A page under its name, `tall` with all that is on it. Where that is more than there is room for it
+/// scrolls: from `head` down, with `REST` left free at the end.
+fn page(mut v: ui.View<Msg>, key: str, name: str, k: Look, tall: f32, head: f32, body: |mut ui.View<Msg>| -> ()) {
     let x = k.left
     title(mut v, name, k, x + KNOB + 14.0)
     knob(mut v, "back", "Back to the accounts", .Back, k, x, 15.0, .Back)
     let r: f32 = if k.glass { 26.0 } else { 16.0 }
-    pane(mut v, key, k, Place { x, y: HEAD + 4.0, w: k.col, h: least(tall, k.h - HEAD - 4.0 - SIDE), r }, .Group) { mut v =>
+    let p = Place { x, y: HEAD + 4.0, w: k.col, h: least(tall, k.h - HEAD - 4.0 - SIDE), r }
+    pane(mut v, key, k, p, .Group) { mut v =>
         v.col("page", ui.Box { h: .Fill }) { mut v => body(mut v) }
+        if tall > p.h {
+            sink(mut v, "above", k, p, .Group, head + RISE, head)
+            sink(mut v, "below", k, p, .Group, p.h - SINK, p.h)
+        }
     }
 }
 
@@ -24,7 +31,7 @@ fn Look.accent(k: Look) -> ui.Color { rgb(if k.light { 0x0a5fd8 } else if k.glas
 
 const CHART: f32 = 96.0
 fn usage(s: State, k: Look, mut v: ui.View<Msg>) {
-    page(mut v, "usage", "Usage", k, k.h) { mut v =>
+    page(mut v, "usage", "Usage", k, k.h, 0.0) { mut v =>
         if s.usage is .Some(u) {
             // Grows once, when the numbers arrive.
             let grown = v.spring("grown", 1.0, motion.DRIFT)
@@ -37,7 +44,7 @@ fn usage(s: State, k: Look, mut v: ui.View<Msg>) {
                 if u.days.len() > 0 { chart(u.days, k, grown, mut v) }
                 if u.models.len() > 0 { caption(mut v, "models", "Models", k); shares(u.models, "m", k, grown, mut v) }
                 if u.projects.len() > 0 { caption(mut v, "projects", "Projects", k); shares(u.projects, "p", k, grown, mut v) }
-                v.rect("end", ui.Box { h: .Fixed(16.0) })
+                v.rect("end", ui.Box { h: .Fixed(REST) })
             }
         } else {
             v.col("wait", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v => spinner(mut v, 24.0, k.soft) }
@@ -98,7 +105,7 @@ fn shares(all: Vec<Share>, key: str, k: Look, grown: f32, mut v: ui.View<Msg>) {
 
 fn activity(s: State, k: Look, mut v: ui.View<Msg>) {
     let next = s.undoable()
-    page(mut v, "activity", "Activity", k, if s.now.changes.len() == 0 { 160.0 } else { s.now.changes.len().to_f32() * 61.0 }) { mut v =>
+    page(mut v, "activity", "Activity", k, if s.now.changes.len() == 0 { 160.0 } else { s.now.changes.len().to_f32() * 61.0 + REST }, 0.0) { mut v =>
         if s.now.changes.len() == 0 { nothing(mut v, k, "Nothing changed yet") } else {
             v.scroll("all", ui.Box { h: .Fill }) { mut v =>
                 for i in 0..s.now.changes.len() {
@@ -113,13 +120,14 @@ fn activity(s: State, k: Look, mut v: ui.View<Msg>) {
                         if undo { small(mut v, "undo", "Undo", !s.at_work(), k, .Undo) }
                     }
                 }
+                v.rect("end", ui.Box { h: .Fixed(REST) })
             }
         }
     }
 }
 
 fn settings(s: State, k: Look, mut v: ui.View<Msg>) {
-    page(mut v, "settings", "Settings", k, 456.0) { mut v =>
+    page(mut v, "settings", "Settings", k, 520.0, 0.0) { mut v =>
         v.scroll("all", ui.Box { h: .Fill }) { mut v =>
             caption(mut v, "theme", "Theme", k)
             v.row("themes", ui.Box { gap: 12.0, pad: ui.Insets.xy(18.0, 4.0) }) { mut v =>
@@ -131,16 +139,36 @@ fn settings(s: State, k: Look, mut v: ui.View<Msg>) {
             v.col("seg", ui.Box { pad: ui.Insets.xy(18.0, 4.0) }) { mut v => segments(s, k, mut v) }
             caption(mut v, "mod", "Button inside Claude", k)
             v.col("m", ui.Box { gap: 12.0, pad: ui.Insets { left: 18.0, top: 0.0, right: 18.0, bottom: 14.0 } }) { mut v =>
-                v.text("t", "Switch from Claude’s own window, and see every account’s limits here. Copy the line, paste it into Claude Code and press Enter.", words(mut v, k.ink, 14.0, TEXT))
+                v.text("t", "Switch inside Claude, and see every account’s limits here. Paste the line into Claude Code.", words(mut v, k.ink, 14.0, TEXT))
                 button(mut v, "copy", "Copy the line", .Plain, true, k, .Mod)
             }
             hair(mut v, "h", k)
-            v.row("v", ui.Box { h: .Fixed(ROW), align: .Center, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
-                v.text("t", "Version", words(mut v, k.ink, 14.0, TEXT_MEDIUM))
-                v.space()
-                v.text("n", s.now.version, words(mut v, k.soft, 14.0, TEXT))
-            }
+            made(s, k, mut v)
         }
+    }
+}
+
+/// What the window is made with and what that brings, and who is behind it.
+fn made(s: State, k: Look, mut v: ui.View<Msg>) {
+    v.col("made", ui.Box { gap: 12.0, align: .Center, pad: ui.Insets { left: 18.0, top: 16.0, right: 18.0, bottom: 16.0 } }) { mut v =>
+        v.row("blood", ui.Box { w: .Hug, gap: 8.0, align: .Center }) { mut v =>
+            v.text("t", "Written in", words(mut v, k.ink, 14.0, TEXT_MEDIUM))
+            v.text("logo", "\u{e000}", v.style(ui.Style { color: .Some(rgb(if k.light || !k.glass { 0xdc1f3a } else { 0xff4a60 }, 1.0)), font: ui.Font.sized(20.0, LOGO) }))
+            v.describe_image("Blood")
+        }
+        v.row("facts", ui.Box {}) { mut v =>
+            fact(mut v, "frame", s.pace.said(), "to build a frame", k)
+            fact(mut v, "size", "2 MB", "the whole window", k)
+            fact(mut v, "web", "0", "browsers inside", k)
+        }
+        v.text("by", "Version ${s.now.version} · Powered by Parsa Amirabadi Zadeh", words(mut v, k.soft, 12.0, TEXT))
+    }
+}
+
+fn fact(mut v: ui.View<Msg>, key: str, much: str, what: str, k: Look) {
+    v.col(key, ui.Box { w: .Fill, align: .Center, gap: 1.0 }) { mut v =>
+        v.text("n", much, words(mut v, k.ink, 19.0, DISPLAY))
+        v.text("w", what, words(mut v, k.soft, 11.0, TEXT))
     }
 }
 

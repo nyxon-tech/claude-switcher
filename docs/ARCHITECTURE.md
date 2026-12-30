@@ -22,7 +22,7 @@ internal/i18n              the English catalogs of every text, numbers, dates, r
 internal/ui                theme, brand, layout helpers and the full-screen app (Bubble Tea)
 internal/update            finds, checks and installs a release, and the window that comes with it
 internal/cli               commands (Cobra + Fang); every UI action is also a command
-window                     the window, in Blood
+window                     the window, in Blood; its fonts are made by scripts/window-fonts.py
 mod                        the plugin for Claude Code: a line above the prompt, and /switch
 ```
 

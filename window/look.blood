@@ -97,16 +97,14 @@ const BLUE: u32 = 0x0a6cf5
 const GREEN: u32 = 0x30d158
 const RED: u32 = 0xe5383b
 
-/// The faces Inter is registered under. macOS has Apple's own type, and keeps it.
+/// The faces Nyxon is registered under, and the one with Blood's logo.
 const TEXT: u8 = 16
 const TEXT_MEDIUM: u8 = 17
 const TEXT_SEMI: u8 = 18
 const DISPLAY: u8 = 19
+const LOGO: u8 = 20
 
-fn font(size: f32, face: u8) -> ui.Font {
-    if std.os.target() is .MacOs { return ui.Font.sized(size, face - 16) }
-    ui.Font.sized(size, face)
-}
+fn font(size: f32, face: u8) -> ui.Font { ui.Font.sized(size, face) }
 
 fn words(mut v: ui.View<Msg>, ink: ui.Color, size: f32, face: u8) -> ui.StyleId {
     v.style(ui.Style { color: .Some(ink), font: font(size, face) })

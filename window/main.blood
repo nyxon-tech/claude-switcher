@@ -87,10 +87,11 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
     provide { ui.WindowHost } {
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
         defer r.close()
-        r.font(TEXT, "${home()}fonts/Inter-Regular.otf")
-        r.font(TEXT_MEDIUM, "${home()}fonts/Inter-Medium.otf")
-        r.font(TEXT_SEMI, "${home()}fonts/Inter-SemiBold.otf")
-        r.font(DISPLAY, "${home()}fonts/InterDisplay-Bold.otf")
+        r.font(TEXT, "${home()}fonts/Nyxon-Regular.ttf")
+        r.font(TEXT_MEDIUM, "${home()}fonts/Nyxon-Medium.ttf")
+        r.font(TEXT_SEMI, "${home()}fonts/Nyxon-SemiBold.ttf")
+        r.font(DISPLAY, "${home()}fonts/Nyxon-Bold.ttf")
+        r.font(LOGO, "${home()}fonts/Blood-Logo.otf")
         let met = false // the window has been in front once
         if still { s.pose(args); while work.step(mut s) {} } else { work.first(mut s) }
         while r.next(mut s, |s, mut sh| {
@@ -104,7 +105,11 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
             if !s.idle() { sh.every("job", std.time.millis(20), .Tick) }
             if s.going is .Waiting(_) { sh.every("count", std.time.millis(100), .Count) }
             if s.toast is .Some(t) { sh.every("toast${s.toasts}", std.time.millis(if t.undo { 7000 } else if t.good { 4000 } else { 9000 }), .Quiet) }
-        }, |_id, s, mut v| draw(s, mut v), on) {
+        }, |_id, s, mut v| {
+            let from = std.perf.now_ns()
+            draw(s, mut v)
+            s.pace.count(std.perf.now_ns() - from)
+        }, on) {
             // Behind other windows it rests. In front again it looks at once: Claude may have been used.
             let front = if r.window(ui.app.MAIN) is .Some(w) { w.focused } else { false }
             if front { met = true }

@@ -90,6 +90,19 @@ struct State {
     copy: str = ""
     /// The job that is running.
     busy: Option<JobKind> = .None
+    pace: Pace = Pace {}
+}
+
+/// How long this computer takes to build a frame of the window, before the graphics card draws it.
+/// Each one counts an eighth, so that a slow one alone hardly moves it.
+struct Pace { last: std.cell.Cell<u64> = std.cell.Cell.new<u64>(0) }
+fn Pace.count(p: Pace, ns: u64) {
+    let was = p.last.get()
+    p.last.set(if was == 0 { ns } else { (was * 7 + ns) / 8 })
+}
+fn Pace.said(p: Pace) -> str {
+    let tenths = (p.last.get() + 50000) / 100000
+    if tenths == 0 { "< 0.1 ms" } else { "${tenths / 10}.${tenths % 10} ms" }
 }
 
 /// How the button inside Claude is added; README.md says the same.
