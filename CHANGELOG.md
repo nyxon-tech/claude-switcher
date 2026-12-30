@@ -27,6 +27,11 @@ Claude Switcher has a window, and a button inside Claude itself.
 ### Compatibility
 - Saved logins, the undo journal and settings from v2 and v3 work unchanged. Running the install line upgrades in place.
 
+## 3.0.2
+
+### Fixed
+- On Windows, Claude Desktop now keeps its data in `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc` instead of inside its MSIX package, and leaves a `.user-data-left.*` file in the old folder. The app kept using the old folder, so saving a profile stored a stale login and adding an account opened Desktop still signed into the previous one. It now follows Desktop to the new folder.
+
 ## 3.0.1
 
 ### Changed

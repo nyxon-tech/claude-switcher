@@ -172,7 +172,7 @@ claude-switcher version                         version and build details
 
 | | Windows | macOS | Linux |
 | --- | --- | --- | --- |
-| Desktop data | <code dir="ltr">%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude</code> (or <code dir="ltr">%APPDATA%\Claude</code>) | <code dir="ltr">~/Library/Application Support/Claude</code> | <code dir="ltr">~/.config/Claude</code> |
+| Desktop data | <code dir="ltr">%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc</code> (older builds: <code dir="ltr">%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude</code>; standalone installer: <code dir="ltr">%APPDATA%\Claude</code>) | <code dir="ltr">~/Library/Application Support/Claude</code> | <code dir="ltr">~/.config/Claude</code> |
 | Chat history | <code dir="ltr">%USERPROFILE%\.claude\projects</code> | <code dir="ltr">~/.claude/projects</code> | <code dir="ltr">~/.claude/projects</code> |
 | Saved logins | <code dir="ltr">%USERPROFILE%\.claude-instances</code> | <code dir="ltr">~/.claude-instances</code> | <code dir="ltr">~/.claude-instances</code> |
 
