@@ -59,13 +59,16 @@ fn Sky.at(s: Sky, x: f32, y: f32, blur: f32) -> Ray {
 }
 
 /// Neighbouring cells share an edge that may fall between two pixels, where the background would
-/// shine through. So each one reaches a little under the next.
+/// shine through. So each one reaches a little under the next, and so do the two halves of a cell.
 const LAP: f32 = 0.6
+/// Where cells are half clear, a wide lap would show as a line. This one only takes in the pixels
+/// that lie on the edge itself, which on Windows belong to neither side.
+const THIN_LAP: f32 = 0.06
 const SHARP: u32 = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
 fn cell(mut v: ui.View<Msg>, x0: f32, y0: f32, x1: f32, y1: f32, a: ui.Color, b: ui.Color, c: ui.Color, d: ui.Color, lap: f32) {
     let x = x1 + lap
     let y = y1 + lap
-    v.tri(ui.engine.tri_inst(x0, y0, x, y0, x0, y, a, b, c, 1.0, ui.engine.NO_CLIP, SHARP))
+    v.tri(ui.engine.tri_inst(x0, y0, x + lap, y0, x0, y + lap, a, b, c, 1.0, ui.engine.NO_CLIP, SHARP))
     v.tri(ui.engine.tri_inst(x, y0, x, y, x0, y, b, d, c, 1.0, ui.engine.NO_CLIP, SHARP))
 }
 
@@ -171,8 +174,7 @@ fn mist(mut v: ui.View<Msg>, s: Sky, g: Slab, from: f32, to: f32) {
         for i in 0..nx {
             let lx = cut(i, nx, g.w)
             let now = g.at(s, lx, ly).with_alpha(a)
-            // No lap here: where two half clear cells lie on each other, a line would show.
-            if i > 0 && j > 0 { cell(mut v, px, py, lx, ly, above[i - 1], above[i], left, now, 0.0) }
+            if i > 0 && j > 0 { cell(mut v, px, py, lx, ly, above[i - 1], above[i], left, now, THIN_LAP) }
             if i > 0 { above[i - 1] = left }
             left = now
             px = lx
@@ -194,7 +196,7 @@ fn Sky.mist(s: Sky, w: f32, dx: f32, dy: f32, from: f32, to: f32, mut v: ui.View
             let x = i.to_f32() * w / 48.0
             let now = s.at(x + dx, y + dy, 34.0 * s.unit).color().with_alpha(a)
             if i > 0 {
-                if j > 0 { cell(mut v, x - w / 48.0, y - step, x, y, above[i - 1], above[i], left, now, 0.0) }
+                if j > 0 { cell(mut v, x - w / 48.0, y - step, x, y, above[i - 1], above[i], left, now, THIN_LAP) }
                 above[i - 1] = left
             }
             left = now
