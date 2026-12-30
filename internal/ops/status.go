@@ -17,7 +17,7 @@ import (
 type Status struct {
 	Install  platform.Install
 	Account  string // account Desktop is signed into, "" when signed out
-	Current  string // profile in use, "" before the first save; it may not be saved yet (see Add)
+	Current  string // profile in use, see Env.Current; it may not be saved yet (see Add)
 	Running  bool
 	Profiles []Profile
 	Lists    []List
@@ -81,7 +81,7 @@ func (e *Env) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	s := Status{Install: e.Install, Account: e.live(), Current: e.Vault.Current(), Running: running, Lists: lists}
+	s := Status{Install: e.Install, Account: e.live(), Current: e.Current(), Running: running, Lists: lists}
 	for _, p := range profiles {
 		chats := 0
 		for _, l := range lists {

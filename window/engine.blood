@@ -21,7 +21,7 @@ struct Account {
 }
 
 @derive(std.Json)
-struct ChatList { label: str = "", ref: str = "", signedIn: bool = false, chats: u64 = 0 }
+struct ChatList { label: str = "", ref: str = "", colour: u64 = 0, signedIn: bool = false, chats: u64 = 0 }
 
 @derive(std.Json)
 struct Chat {

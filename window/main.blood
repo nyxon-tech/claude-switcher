@@ -91,6 +91,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
         r.font(TEXT_MEDIUM, "${home()}fonts/Inter-Medium.otf")
         r.font(TEXT_SEMI, "${home()}fonts/Inter-SemiBold.otf")
         r.font(DISPLAY, "${home()}fonts/InterDisplay-Bold.otf")
+        let met = false // the window has been in front once
         if still { s.pose(args); while work.step(mut s) {} } else { work.first(mut s) }
         while r.next(mut s, |s, mut sh| {
             sh.window_with(ui.app.MAIN, "Claude Switcher", ui.app.WindowSpec {
@@ -99,11 +100,19 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Process, std.sys
                 motion: if s.now.still { .Reduced } else { .Full }
             })
             // The times and limits shown go on while the window stays open.
-            sh.every("fresh", std.time.millis(60000), .Refresh)
-            if s.at_work() { sh.every("job", std.time.millis(20), .Tick) }
+            if s.front { sh.every("fresh", std.time.millis(60000), .Refresh) }
+            if !s.idle() { sh.every("job", std.time.millis(20), .Tick) }
             if s.going is .Waiting(_) { sh.every("count", std.time.millis(100), .Count) }
             if s.toast is .Some(t) { sh.every("toast${s.toasts}", std.time.millis(if t.undo { 7000 } else if t.good { 4000 } else { 9000 }), .Quiet) }
         }, |_id, s, mut v| draw(s, mut v), on) {
+            // Behind other windows it rests. In front again it looks at once: Claude may have been used.
+            let front = if r.window(ui.app.MAIN) is .Some(w) { w.focused } else { false }
+            if front { met = true }
+            if met && front != s.front {
+                s.front = front
+                if front { let cmds = ui.Cmds.new<Msg>(); on(mut s, .Refresh, mut cmds) }
+                r.invalidate(ui.app.MAIN)
+            }
             if work.step(mut s) { r.invalidate(ui.app.MAIN) }
             if s.copy != "" {
                 r.with_window(ui.app.MAIN) { mut w => let _ = w.clipboard_write(s.copy) }

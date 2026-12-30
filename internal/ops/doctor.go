@@ -81,8 +81,8 @@ func (e *Env) accountChecks(st Status) []Check {
 		out = append(out, Check{Level: Warn, Title: i18n.T("ops.doctor.unsaved"),
 			Detail: i18n.T("ops.list.account", "id", short(st.Account)), Fix: i18n.T("ops.doctor.unsaved.fix")})
 	}
-	if p, ok := e.Vault.Find(st.Current); ok && e.matches(p) != nil {
-		out = append(out, Check{Level: Warn, Title: i18n.T("ops.doctor.mismatch", "name", p.Name),
+	if last := e.Vault.Current(); st.Current == "" && last != "" {
+		out = append(out, Check{Level: Warn, Title: i18n.T("ops.doctor.mismatch", "name", last),
 			Detail: i18n.T("ops.doctor.mismatch.detail"), Fix: i18n.T("ops.doctor.mismatch.fix")})
 	}
 	if left := append(store.Unfinished(e.Install.DataDir), store.Unfinished(e.Vault.Dir)...); len(left) > 0 {

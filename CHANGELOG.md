@@ -23,6 +23,7 @@ Claude Switcher has a window, and a button inside Claude itself.
 - Chat titles can no longer send control codes to the terminal.
 - A switch that worked is no longer reported as failed when the old copy of the login could not be cleared away.
 - An update takes both of its files from the same release.
+- Signing into another saved account inside Claude Desktop no longer blocks switching: that account counts as the one in use, and its login is kept under its own name.
 
 ### Compatibility
 - Saved logins, the undo journal and settings from v2 and v3 work unchanged. Running the install line upgrades in place.

@@ -24,9 +24,10 @@ fn Look.stack(k: Look, cards: u64) -> Stack {
     Stack { pitch, strip: pitch - gap, tuck: if k.glass { 0.0 } else { 30.0 }, room, all: HERO + 24.0 + waiting * pitch }
 }
 
-/// A window as tall as its accounts need, for the first time it opens.
+/// A window as tall as its accounts need, for the first time it opens. A slow computer has not
+/// told them by then: three is a good guess.
 fn State.tall(s: State) -> f32 {
-    let waiting = most(s.now.accounts.len().to_f32(), 2.0) - 1.0
+    let waiting = if s.loaded { most(s.now.accounts.len().to_f32(), 2.0) - 1.0 } else { 2.0 }
     least(HEAD + HERO + 24.0 + waiting * 56.0 + 16.0 + GROUP + SIDE, 780.0)
 }
 
@@ -126,7 +127,8 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
     let both = now >= 0.0 && week >= 0.0
     let first = if now >= 0.0 { now } else { week }
     let small = if both { least(now, week) } else { first }
-    let hint = !seen && i == s.shown && s.limitless()
+    let bare = s.nameless(i)
+    let hint = !seen && i == s.shown && (bare || s.limitless())
     let gauges: f32 = if both { 176.0 } else if seen { 100.0 } else if hint { 132.0 } else { 24.0 }
 
     let whole = s.called(i)
@@ -176,7 +178,7 @@ fn face(s: State, i: u64, k: Look, st: Stack, h: f32, p: f32, over: bool, ink: u
             }
         }
         if i == s.shown { corner(s, i, k, ink, soften(p * 4.0 - 3.0), mut v) }
-        if hint { show_limits(k, h, ink, open, mut v) }
+        if hint { next_step(k, h, ink, open, if bare { "Name it" } else { "Show limits" }, if bare { .Open(.Account(i)) } else { .Go(.Settings) }, mut v) }
     }
 }
 
@@ -215,13 +217,13 @@ fn corner(s: State, i: u64, k: Look, ink: ui.Color, open: f32, mut v: ui.View<Ms
     }
 }
 
-/// Where the rings will be: the way to what fills them.
-fn show_limits(k: Look, h: f32, ink: ui.Color, open: f32, mut v: ui.View<Msg>) {
+/// Where the rings will be: what is left to do for them.
+fn next_step(k: Look, h: f32, ink: ui.Color, open: f32, label: str, msg: Msg, mut v: ui.View<Msg>) {
     let st = v.style(ui.Style { corners: .Capsule, opacity: open, bg: .Some(ink.with_alpha(0.16)), hover_bg: .Some(ink.with_alpha(0.26)), pressed_bg: .Some(ink.with_alpha(0.36)) })
     v.col("limits", ui.Box { style: at(mut v, k.col - 124.0, h - 56.0) }) { mut v =>
         v.row("b", ui.Box { w: .Fixed(104.0), h: .Fixed(36.0), style: st, align: .Center, justify: .Center }) { mut v =>
-            v.on_click(.Go(.Settings))
-            v.text("t", "Show limits", words(mut v, ink, 13.0, TEXT_SEMI))
+            v.on_click(msg.clone())
+            v.text("t", label, words(mut v, ink, 13.0, TEXT_SEMI))
         }
     }
 }

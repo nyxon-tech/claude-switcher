@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,12 +54,9 @@ func (e *Env) Add(name string) error {
 	if _, ok := e.Vault.Find(name); ok {
 		return errf(ProfileExists, "name", name)
 	}
-	current, ok := e.Vault.Find(e.Vault.Current())
+	current, ok := e.Vault.Find(e.Current())
 	if !ok {
-		return errf(NoCurrent)
-	}
-	if err := e.matches(current); err != nil {
-		return err
+		return cmp.Or(e.keepsLogin(), errf(NoCurrent))
 	}
 	if err := e.closedForLogin(); err != nil {
 		return err
@@ -86,7 +84,7 @@ func (e *Env) Switch(name string) error {
 	if err := e.closedForLogin(); err != nil {
 		return err
 	}
-	if current := e.Vault.Current(); current != "" {
+	if current := e.Current(); current != "" {
 		if err := e.saveLogin(current); err != nil {
 			return err
 		}
@@ -103,17 +101,10 @@ func (e *Env) CanSwitch(name string) (store.Profile, error) {
 	if !ok {
 		return target, errf(NoProfile, "name", name)
 	}
-	current := e.Vault.Current()
-	if current == target.Name {
+	if current := e.Current(); current == target.Name {
 		return target, errf(AlreadyCurrent, "name", current)
 	}
-	if current == "" && e.unsavedLogin() {
-		return target, errf(NoCurrent) // with no profile to save it under, the login would be lost
-	}
-	if p, ok := e.Vault.Find(current); ok {
-		return target, e.matches(p)
-	}
-	return target, nil
+	return target, e.keepsLogin()
 }
 
 // Rename renames a saved login.
@@ -147,19 +138,47 @@ func (e *Env) Remove(name string) error {
 	if !ok {
 		return errf(NoProfile, "name", name)
 	}
-	if p.Name == e.Vault.Current() {
+	current := e.Current()
+	if p.Name == current {
 		return errf(ProfileInUse, "name", p.Name)
+	}
+	if p.Name == e.Vault.Current() { // nor may its name be given to the login Desktop has now
+		if err := e.Vault.SetCurrent(current); err != nil {
+			return err
+		}
 	}
 	return e.Vault.Remove(p.Name)
 }
 
-// matches refuses when Desktop was signed into another account by hand: saving the profile in
-// use would then overwrite its login with someone else's.
-func (e *Env) matches(p store.Profile) error {
-	if live := e.live(); p.Account != "" && live != "" && p.Account != live {
-		return errf(OtherAccount, "name", p.Name)
+// Current is the profile in use, "" when Desktop's login has no name yet. The vault knows which
+// one a switch left in use, but people also sign into another account in Desktop itself: then it
+// is the profile saved for that account, if there is one, so no login is saved under another's name.
+func (e *Env) Current() string {
+	name, live := e.Vault.Current(), e.live()
+	p, saved := e.Vault.Find(name)
+	switch {
+	case live == "", // signed out
+		!saved && name != "", // just added: its login is saved at the next switch
+		saved && (p.Account == "" || p.Account == live):
+		return name
 	}
-	return nil
+	ps, _ := e.Vault.Profiles()
+	if i := slices.IndexFunc(ps, func(p store.Profile) bool { return p.Account == live }); i >= 0 {
+		return ps[i].Name
+	}
+	return ""
+}
+
+// keepsLogin refuses when Desktop holds a login with no profile to save it under: the next one
+// would take its place, and it would be lost.
+func (e *Env) keepsLogin() error {
+	if e.Current() != "" || !e.unsavedLogin() {
+		return nil
+	}
+	if last := e.Vault.Current(); last != "" {
+		return errf(OtherAccount, "name", last)
+	}
+	return errf(NoCurrent)
 }
 
 // closedForLogin is closed plus stopping the helpers that keep login files open after Desktop

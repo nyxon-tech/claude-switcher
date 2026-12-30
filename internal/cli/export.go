@@ -66,7 +66,7 @@ func (a *app) findChat(env *ops.Env, ref string) (ops.Chat, error) {
 	if err != nil {
 		return ops.Chat{}, err
 	}
-	chats, err := allChats(env, lists)
+	chats, err := env.Chats(lists...)
 	if err != nil {
 		return ops.Chat{}, err
 	}

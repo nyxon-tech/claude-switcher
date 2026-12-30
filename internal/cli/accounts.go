@@ -257,7 +257,7 @@ func (a *app) remove(cmd *cobra.Command, args []string) error {
 	switch {
 	case !ok:
 		return &ops.Error{Code: ops.NoProfile, Args: []any{"name", args[0]}}
-	case p.Name == env.Vault.Current():
+	case p.Name == env.Current():
 		return &ops.Error{Code: ops.ProfileInUse, Args: []any{"name", p.Name}}
 	}
 	if err := a.confirm(cmd.Context(), i18n.T("cli.remove.confirm", "name", p.Name)); err != nil {

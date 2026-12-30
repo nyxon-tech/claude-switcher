@@ -181,7 +181,7 @@ func TestOlderStatusIsIgnored(t *testing.T) {
 	env, _ := fixture(t)
 	a := newTestApp(t, env, 100, 30)
 	older := a.Refresh()()
-	if err := env.Vault.SetCurrent("personal"); err != nil {
+	if err := env.Switch("personal"); err != nil {
 		t.Fatal(err)
 	}
 	a.Update(a.Refresh()())

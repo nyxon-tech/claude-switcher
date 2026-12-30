@@ -4,12 +4,7 @@ namespace switcher
 const CHAT: f32 = 56.0
 
 /// The colour an account's chats are marked with: the one of its card.
-fn State.ink_of(s: State, list: u64) -> ui.Color {
-    for i in 0..s.now.accounts.len() {
-        if s.now.accounts[i].name == s.now.lists[list].label { return rgb(PAINTS[s.paint(i)].dot, 1.0) }
-    }
-    rgb(0x8e8e93, 1.0)
-}
+fn State.ink_of(s: State, list: u64) -> ui.Color { rgb(PAINTS[s.now.lists[list].colour % 6].dot, 1.0) }
 
 /// One dot for every account that has the chat, up to four.
 const DOTS: u64 = 4

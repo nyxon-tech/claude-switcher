@@ -16,7 +16,8 @@ const PATIENCE: u64 = 25
 /// How many chats the page draws at first, and how many more each time.
 const ROWS: u64 = 60
 
-@derive(Copy, Eq) enum JobKind { Read, Usage, Switch, Change, Setting }
+/// `Peek` reads what `Read` does, but only to keep up with the time: nothing waits for it.
+@derive(Copy, Eq) enum JobKind { Read, Peek, Usage, Switch, Change, Setting }
 
 /// One call of the program. `said` is what the window says once it went well, unless the
 /// program sums it up itself.
@@ -61,6 +62,8 @@ struct State {
     now: Snapshot = Snapshot {}
     loaded: bool = false
     usage: Option<Usage> = .None
+    /// The window is in front, where someone can see it.
+    front: bool = true
     page: Page = .Accounts
     /// The page last left, still on its way out.
     left: Page = .Chats
@@ -92,7 +95,14 @@ struct State {
 /// How the button inside Claude is added; README.md says the same.
 const MOD: str = "/plugin install switch-account --marketplace nyxon-tech/claude-switcher"
 
-fn State.at_work(s: State) -> bool { s.busy is .Some(_) || s.todo.len() > 0 }
+fn State.idle(s: State) -> bool { s.busy == .None && s.todo.len() == 0 }
+
+/// Something is being changed, or what a change did is still being read.
+fn State.at_work(s: State) -> bool {
+    for j in s.todo { if j.kind.holds() { return true } }
+    if s.busy is .Some(kind) { kind.holds() } else { false }
+}
+fn JobKind.holds(k: JobKind) -> bool { k != .Peek && k != .Usage }
 
 /// The place of the account in use, or of the first one.
 fn State.current(s: State) -> u64 {
@@ -110,6 +120,7 @@ fn State.limitless(s: State) -> bool {
 }
 
 /// What an account is called. One nobody named yet has only a place in the stack.
+fn State.nameless(s: State, i: u64) -> bool { !s.now.accounts[i].saved && s.now.accounts[i].name == "" }
 fn State.called(s: State, i: u64) -> str { if s.now.accounts[i].name == "" { "New account" } else { s.now.accounts[i].name.clone() } }
 
 /// The newest change that can still be taken back.
@@ -133,6 +144,15 @@ fn State.change(mut s: State, move args: Vec<str>, said: str) {
     args.push("--json")
     s.ask(.Change, move args, said)
     s.shut()
+}
+
+fn State.open(mut s: State, sheet: Sheet, mut cmds: ui.Cmds<Msg>) {
+    s.name = if sheet is .Account(at) { s.now.accounts[at].name.clone() } else { "" }
+    s.sure = false
+    s.typed = false
+    let asks = if sheet is .Account(at) { s.nameless(at) } else { sheet == .Add }
+    if asks { cmds.after(std.time.millis(200), .Point) }
+    if sheet == .None { s.shut() } else { s.sheet = sheet }
 }
 
 fn State.shut(mut s: State) {
@@ -162,6 +182,7 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Use { at } => {
             if s.going == .Running || at >= s.now.accounts.len() { return }
             if at == s.current() { s.going = .No; s.shown = at; return }
+            if s.nameless(s.current()) { s.open(.Account(s.current()), mut cmds); return } // or its sign-in would be lost
             if at == s.shown && s.going is .Waiting(_) { s.start(); return } // pressed again: no need to wait
             s.shown = at
             if s.now.running { s.going = .Waiting(PATIENCE) } else { s.start() }
@@ -178,14 +199,9 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             if page == .Usage { s.ask(.Usage, ["_window-usage"], "") }
         }
         .Back => if s.sheet != .None { s.shut() } else { s.page = .Accounts }
-        .Open { sheet } => {
-            s.name = if sheet is .Account(at) { s.now.accounts[at].name.clone() } else { "" }
-            s.sure = false
-            s.typed = false
-            if sheet == .Add { cmds.after(std.time.millis(200), .Point) }
-            if sheet == .None { s.shut() } else { s.sheet = sheet }
-        }
-        .Point => if s.sheet == .Add { cmds.focus(place("window/over/sheet/in/skin/in/b/name/in")) }
+        // The account in use needs a name before another can be added.
+        .Open { sheet } => s.open(if sheet == .Add && s.now.accounts.len() > 0 && s.nameless(s.current()) { .Account(s.current()) } else { sheet }, mut cmds)
+        .Point => if s.sheet != .None { cmds.focus(place("window/over/sheet/in/skin/in/b/name/in")) }
             else if s.sheet == .None && s.page == .Chats { cmds.focus(place("window/strip/other/chats/in/skin/page/bar/search/find/in")) }
         .Find { text } => { s.find = move text; s.rows = ROWS }
         .Only { list } => { s.only = list; s.rows = ROWS }
@@ -212,8 +228,7 @@ fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Theme { name } => { s.now.theme = name.clone(); s.set("window-theme", name) }
         .Look { name } => { s.now.look = name.clone(); s.set("window-look", name) }
         .Mod => { s.copy = MOD.clone(); s.say("Copied. Paste it into Claude Code", true) }
-        // What a sheet is about may move in the list, and a read ends a countdown.
-        .Refresh => if !s.at_work() && s.sheet == .None && s.going == .No { s.refresh() }
+        .Refresh => if s.idle() && s.sheet == .None && s.going == .No { s.ask(.Peek, ["_window"], "") }
         .Quiet => s.toast = .None
         .Tick => {}
     }
@@ -235,18 +250,14 @@ fn State.carry(mut s: State, how: str, to: u64) {
 fn State.finish(mut s: State, job: Job, a: Answer) {
     if !a.ok {
         if job.kind == .Switch { s.going = .No; s.shown = s.current() }
-        if job.kind == .Read { s.now.problem = a.text.clone(); s.loaded = true } else { s.say(a.text, false) }
+        if job.kind == .Read || job.kind == .Peek { s.now.problem = a.text.clone(); s.loaded = true } else { s.say(a.text, false) }
         return
     }
     match job.kind {
-        .Read => {
+        .Read | .Peek => {
             let next = std.json.decode<Snapshot>(a.text) catch { std.json.Bad { .. } => Snapshot {} }
             if next.protocol != PROTOCOL { next.problem = "This window and claude-switcher are not of one version. Install both again." }
-            s.now = move next
-            s.loaded = true
-            s.going = .No
-            s.shown = s.current()
-            s.shut()
+            s.take(move next)
         }
         .Usage => s.usage = .Some(std.json.decode<Usage>(a.text) catch { std.json.Bad { .. } => Usage {} })
         .Switch => s.refresh() // the card says it already
@@ -258,6 +269,33 @@ fn State.finish(mut s: State, job: Job, a: Answer) {
         }
         .Setting => {}
     }
+}
+
+/// Shows what was just read. People go on meanwhile: a sheet that is open, a countdown and the
+/// account chosen among the chats stay with what they are about, wherever that is now.
+fn State.take(mut s: State, move next: Snapshot) {
+    let leaving = s.going is .Waiting(_)
+    for j in s.todo { if j.kind == .Switch { leaving = true } }
+    let to = if leaving { s.now.accounts[s.shown].name.clone() } else { "" }
+    let about = match s.sheet { .Account { at } => s.now.accounts[at].name.clone(), .Chat { at } => s.now.chats[at].id.clone(), _ => "" }
+    let only = if s.only is .Some(i) { s.now.lists[i].ref.clone() } else { "" }
+    s.now = move next
+    s.loaded = true
+    let still: Option<u64> = if leaving { place_of([a.name.clone() for a in s.now.accounts], to) } else { .None }
+    if still == .None { s.going = .No }
+    s.shown = still ?? s.current()
+    s.only = place_of([l.ref.clone() for l in s.now.lists], only)
+    let kept: Option<Sheet> = match s.sheet {
+        .Account { .. } => if place_of([a.name.clone() for a in s.now.accounts], about) is .Some(i) { .Some(.Account(i)) } else { .None }
+        .Chat { .. } => if place_of([c.id.clone() for c in s.now.chats], about) is .Some(i) { .Some(.Chat(i)) } else { .None }
+        _ => .Some(s.sheet)
+    }
+    if kept is .Some(sheet) { s.sheet = sheet } else { s.shut() }
+}
+
+fn place_of(all: Vec<str>, one: str) -> Option<u64> {
+    for i in 0..all.len() { if all[i] == one { return .Some(i) } }
+    .None
 }
 
 /// The chats a search and the account chosen leave, as places in the snapshot's list.

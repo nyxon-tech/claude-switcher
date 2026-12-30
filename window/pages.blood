@@ -83,7 +83,7 @@ fn shares(all: Vec<Share>, key: str, k: Look, grown: f32, mut v: ui.View<Msg>) {
                 v.row("w", ui.Box { gap: 8.0 }) { mut v =>
                     line(mut v, "n", all[i].name, k.ink, 14.0, TEXT_MEDIUM, k.col - 100.0)
                     v.space()
-                    v.text("a", all[i].amount, words(mut v, k.soft, 14.0, TEXT))
+                    line(mut v, "a", all[i].amount, k.soft, 14.0, TEXT, 60.0)
                 }
                 v.stack("bar", ui.Box { h: .Fixed(6.0) }) { mut v =>
                     v.rect("t", ui.Box { h: .Fixed(6.0), style: v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.12)) }) })

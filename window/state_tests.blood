@@ -161,6 +161,66 @@ test "an undo says so instead of naming the change it took back" {
     assert s.toast is .Some(t) && t.good && !t.undo && t.text == "Undone"
 }
 
+fn arrives(mut s: State, text: str) { s.finish(Job { kind: .Peek, args: [], said: "" }, Answer { ok: true, text: text.clone() }) }
+/// The sample with a new account and its chat in front of everything.
+fn shifted() -> str {
+    SAMPLE.replace(r#""accounts":["#, r#""accounts":[{"name":"a new one"},"#).replace(r#""chats":[{"id":"a""#, r#""chats":[{"id":"n","lists":[0]},{"id":"a""#).replace(r#""lists":[{"label""#, r#""lists":[{"label":"a new one","ref":"n/1"},{"label""#)
+}
+
+test "a look at the time does not end a countdown, or move it to another account" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    arrives(mut s, shifted())
+    assert s.going is .Waiting(_) && s.now.accounts[s.shown].name == "client"
+    tell(mut s, .Use(s.shown)) // pressed again: it starts, and another look comes first
+    arrives(mut s, SAMPLE)
+    assert s.going == .Running && s.now.accounts[s.shown].name == "client"
+}
+
+test "what a switch did ends it" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    tell(mut s, .Use(0))
+    s.finish(s.todo.remove(0)?, Answer { ok: true, text: "{}" })
+    s.finish(s.todo.remove(0)?, Answer { ok: true, text: SAMPLE.replace(r#"client","#, r#"client","current":true,"#).replace(r#"work","current":true"#, r#"work""#) })
+    assert s.going == .No && s.shown == 0 && s.idle()
+}
+
+test "an open sheet stays with what it is about" {
+    let s = sample()
+    tell(mut s, .Open(.Chat(1)))
+    tell(mut s, .Only(.Some(1)))
+    arrives(mut s, shifted())
+    assert s.sheet == .Chat(2) && s.now.chats[2].id == "b" && s.only == .Some(2)
+    tell(mut s, .Open(.Account(1)))
+    arrives(mut s, r#"{"protocol":1,"accounts":[{"name":"work","current":true}]}"#)
+    assert s.sheet == .None && s.only == .None
+}
+
+test "a look at the time keeps nobody waiting" {
+    let s = sample()
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 1 && !s.at_work() && !s.idle()
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 1
+    tell(mut s, .Undo)
+    assert s.todo.len() == 2 && s.at_work()
+}
+
+test "an account in use without a name gets one first" {
+    let s = sample()
+    s.now.accounts[1].name = ""
+    s.now.accounts[1].saved = false
+    tell(mut s, .Use(0))
+    assert s.sheet == .Account(1) && s.going == .No && s.todo.len() == 0
+    tell(mut s, .Back)
+    tell(mut s, .Open(.Add))
+    assert s.sheet == .Account(1)
+    tell(mut s, .Name("office"))
+    tell(mut s, .Save)
+    assert spoken(s.todo[0]) == "save office --yes --json"
+}
+
 test "nothing is read again under an open sheet or in a countdown" {
     let s = sample()
     tell(mut s, .Open(.Add))

@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -65,13 +63,29 @@ func TestWindowNewAccount(t *testing.T) {
 // A login no profile stands for is the one in use, and has no name until the person gives it one.
 func TestWindowUnnamedAccount(t *testing.T) {
 	f := chatFixture(t)
-	if err := os.Remove(filepath.Join(f.vault, "_current_profile")); err != nil {
-		t.Fatal(err)
-	}
+	const stranger, other = "33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444"
+	f.signIn(stranger, "stranger")
+	f.card(stranger, "c4", s2, "Of the stranger", time.Now())
+	f.card(other, "c5", s1, "Of nobody here", time.Now().Add(-time.Hour))
 	w := decode[windowState](t, f.ok("_window"))
 	last := w.Accounts[len(w.Accounts)-1]
-	if last.Name != "" || !last.Current || last.Saved || last.Note == "" {
+	if len(w.Accounts) != 3 || last.Name != "" || !last.Current || last.Saved || last.Note == "" || last.Title != "Of the stranger" {
 		t.Errorf("accounts = %+v", w.Accounts)
+	}
+	for _, a := range w.Accounts[:2] {
+		if a.Current {
+			t.Errorf("%s is not in use", a.Name)
+		}
+	}
+	colours := map[int]bool{}
+	for _, l := range w.Lists {
+		colours[l.Colour] = true
+		if l.SignedIn && l.Colour != last.Colour {
+			t.Errorf("the chats of the account in use have colour %d, its card %d", l.Colour, last.Colour)
+		}
+	}
+	if len(colours) != 4 {
+		t.Errorf("four accounts have %d colours", len(colours))
 	}
 }
 

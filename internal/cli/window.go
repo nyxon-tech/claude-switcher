@@ -67,7 +67,8 @@ type windowAccount struct {
 
 type windowList struct {
 	Label    string `json:"label"`
-	Ref      string `json:"ref"` // names it on the command line
+	Ref      string `json:"ref"`    // names it on the command line
+	Colour   int    `json:"colour"` // of its account's card, or one of its own when there is no card
 	SignedIn bool   `json:"signedIn"`
 	Chats    int    `json:"chats"`
 }
@@ -116,7 +117,7 @@ func (a *app) fillWindow(s *windowState) error {
 	for _, l := range st.Lists {
 		s.Lists = append(s.Lists, windowList{Label: l.Label, Ref: l.Account + "/" + l.Org, SignedIn: l.SignedIn, Chats: l.Chats})
 	}
-	chats, err := allChats(env, st.Lists)
+	chats, err := env.Chats(st.Lists...)
 	if err != nil {
 		return err
 	}
@@ -152,19 +153,42 @@ func (a *app) fillWindow(s *windowState) error {
 			Last: last[st.Account].Session, Title: last[st.Account].Title})
 	}
 
-	names := make([]string, len(s.Accounts))
-	for i, acc := range s.Accounts {
-		names[i] = acc.Name
-	}
-	for i, colour := range env.Vault.Colours(names) {
-		s.Accounts[i].Colour = colour
-	}
+	paintWindow(s, st, env.Vault)
 
 	changes, err := env.History()
 	for _, j := range changes {
 		s.Changes = append(s.Changes, windowChange{Summary: j.Summary, When: i18n.Ago(j.At, now), Undone: j.Undone})
 	}
 	return err
+}
+
+// paintWindow gives every account its colour, on its card and on its chats. Accounts that have
+// chats here but no card get one too, so that they can be told apart.
+func paintWindow(s *windowState, st ops.Status, vault store.Vault) {
+	var names []string
+	card := map[string]int{} // by account id, its place in names
+	for _, acc := range s.Accounts {
+		names = append(names, acc.Name)
+	}
+	for i, p := range st.Profiles {
+		card[p.Account] = i
+	}
+	if _, known := card[st.Account]; !known && len(s.Accounts) > len(st.Profiles) {
+		card[st.Account] = len(st.Profiles) // the one in use, not saved yet
+	}
+	for _, l := range st.Lists {
+		if _, known := card[l.Account]; !known {
+			card[l.Account] = len(names)
+			names = append(names, l.Account)
+		}
+	}
+	colours := vault.Colours(names)
+	for i := range s.Accounts {
+		s.Accounts[i].Colour = colours[i]
+	}
+	for i, l := range st.Lists {
+		s.Lists[i].Colour = colours[card[l.Account]]
+	}
 }
 
 // left is how much of one limit is there, 0 to 1, or -1 when nobody has seen it yet.

@@ -81,7 +81,7 @@ func (a *app) chats(args []string, lost bool, limit int) error {
 	if err != nil {
 		return err
 	}
-	chats, err := allChats(env, lists)
+	chats, err := env.Chats(lists...)
 	if err != nil {
 		return err
 	}
@@ -171,20 +171,6 @@ func ago(t, now time.Time) string {
 		return i18n.T("time.never")
 	}
 	return i18n.Ago(t, now)
-}
-
-// allChats reads the chats of every list given, newest first.
-func allChats(env *ops.Env, lists []ops.List) ([]ops.Chat, error) {
-	var out []ops.Chat
-	for _, l := range lists {
-		chats, err := env.Chats(l)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, chats...)
-	}
-	slices.SortStableFunc(out, func(x, y ops.Chat) int { return y.Last.Compare(x.Last) })
-	return out, nil
 }
 
 // transfer is copy, or move when move is set.

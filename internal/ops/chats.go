@@ -27,13 +27,22 @@ type Chat struct {
 	Path       string // the card file
 }
 
-// Chats lists the chats of one list, newest first.
-func (e *Env) Chats(l List) ([]Chat, error) {
+// Chats lists the chats of these lists, newest first. A chat that is in two of them comes twice.
+func (e *Env) Chats(lists ...List) ([]Chat, error) {
 	index, err := e.Index(e.Projects)
 	if err != nil {
 		return nil, err
 	}
-	return chatsOf(l, index)
+	var out []Chat
+	for _, l := range lists {
+		chats, err := chatsOf(l, index)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, chats...)
+	}
+	slices.SortStableFunc(out, func(a, b Chat) int { return b.Last.Compare(a.Last) })
+	return out, nil
 }
 
 func chatsOf(l List, index map[string]string) ([]Chat, error) {

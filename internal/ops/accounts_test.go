@@ -140,6 +140,52 @@ func TestSwitchKeepsUnsavedLogin(t *testing.T) {
 	must(t, f.Switch("personal")) // the work login is saved now, so nothing is lost
 }
 
+// People also sign into another account in Desktop itself. When it is a saved one, it is the
+// profile in use: its login is kept under its own name, and nobody else's is touched.
+func TestSignedInByHand(t *testing.T) {
+	f := newFixture(t)
+	for who, account := range map[string]string{"work": work, "personal": pers, "client": third} {
+		f.signIn(account, who)
+		must(t, f.Save(who, false))
+	}
+	must(t, f.Vault.SetCurrent("work")) // what the last switch left in use
+	workLogin := f.hash(filepath.Join(f.Vault.Dir, "work"))
+	f.signIn(pers, "newer")
+
+	st, err := f.Status()
+	must(t, err)
+	if st.Current != "personal" {
+		t.Errorf("profile in use is %q, want personal", st.Current)
+	}
+	wantCode(t, f.Switch("personal"), AlreadyCurrent)
+	wantCode(t, f.Remove("personal"), ProfileInUse)
+	must(t, f.Switch("client"))
+	if f.read(filepath.Join(f.Vault.Dir, "personal", "Preferences")) != "newer-Preferences" {
+		t.Error("the login Desktop had was not kept under its own name")
+	}
+	if f.hash(filepath.Join(f.Vault.Dir, "work")) != workLogin {
+		t.Error("the login of work changed")
+	}
+}
+
+// The profile a switch left in use can go while Desktop is signed into another account, and its
+// name must not pass to that one.
+func TestRemoveLastUsed(t *testing.T) {
+	f := newFixture(t)
+	f.signIn(work, "work")
+	must(t, f.Save("work", false))
+	f.signIn(third, "stranger")
+	must(t, f.Remove("work"))
+	if name := f.Current(); name != "" {
+		t.Errorf("the stranger is called %q", name)
+	}
+	wantCode(t, f.Add("other"), NoCurrent)
+	must(t, f.Save("client", false))
+	if f.Current() != "client" {
+		t.Errorf("profile in use is %q, want client", f.Current())
+	}
+}
+
 // A Desktop without config.json (signed out, or reinstalled) must never be saved over a profile.
 func TestSwitchKeepsSavedLoginWhenSignedOut(t *testing.T) {
 	f := newFixture(t)
