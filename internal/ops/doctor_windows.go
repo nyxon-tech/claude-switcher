@@ -4,8 +4,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
 )
 
 // platformChecks look for a leftover standalone data folder and a broken Cowork VM.

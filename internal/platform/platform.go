@@ -34,7 +34,7 @@ type Desktop interface {
 	// Running reports whether any Desktop process (the app or its helpers) is alive.
 	// A Claude Code CLI running in a terminal is not Desktop.
 	Running() (bool, error)
-	// Quit asks Desktop to quit the way a user would. It returns without waiting.
+	// Quit asks Desktop to quit the way a user would. Desktop can still be closing on return.
 	Quit() error
 	// ForceQuit ends every Desktop process. Only after the user agreed to it.
 	ForceQuit() error
@@ -45,8 +45,8 @@ type Desktop interface {
 	StopHelpers()
 }
 
-// ErrManualQuit is returned by Quit when the OS offers no reliable way to quit Desktop from
-// outside (Windows: it keeps running in the tray). The user has to quit it from the tray.
+// ErrManualQuit is returned by Quit when Desktop did not quit when asked (Windows, for example
+// when it runs as administrator and we do not). The user has to quit it from its tray icon.
 var ErrManualQuit = errors.New("quit claude desktop from its tray icon")
 
 // ErrNotFound is returned by Detect when no Claude Desktop installation exists.

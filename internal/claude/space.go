@@ -74,14 +74,20 @@ func (s Space) Cards() ([]*Card, error) {
 	return cards, nil
 }
 
-// Tombstones are the transcript ids of chats deleted in the app (files named deleted_<id>).
+// markerPrefix starts the name of a deletion marker: deleted_<transcript id>.
+const markerPrefix = "deleted_"
+
+// Tombstones are the transcript ids of chats deleted in the app, one deletion marker each.
 func (s Space) Tombstones() ([]string, error) {
-	names, err := s.files("deleted_")
+	names, err := s.files(markerPrefix)
 	for i, name := range names {
-		names[i] = strings.TrimPrefix(name, "deleted_")
+		names[i] = strings.TrimPrefix(name, markerPrefix)
 	}
 	return names, err
 }
+
+// Marker is the path of the list's deletion marker for transcript id, there or not.
+func (s Space) Marker(id string) string { return filepath.Join(s.Dir, markerPrefix+id) }
 
 func (s Space) files(prefix string) ([]string, error) {
 	entries, err := os.ReadDir(s.Dir)
@@ -122,24 +128,4 @@ func LiveAccount(dataDir string) string {
 		return ""
 	}
 	return cfg.LastKnownAccountUUID
-}
-
-// WriteFileAtomic writes data to a temp file next to path and renames it over path, so Desktop
-// never sees a half-written card.
-func WriteFileAtomic(path string, data []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Rename(f.Name(), path)
-	}
-	if err != nil {
-		os.Remove(f.Name())
-	}
-	return err
 }

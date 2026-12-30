@@ -43,9 +43,15 @@ mkdir -p "$bin"
 tar -xzf "$file" claude-switcher
 mv claude-switcher "$bin/claude-switcher"
 chmod 755 "$bin/claude-switcher"
+# The window is a download of its own. Without it everything still works in the terminal.
+window=
+if [ "$os" = darwin ] && [ "$(uname -m)" = arm64 ]; then
+  "$bin/claude-switcher" window --install > /dev/null && window=yes
+fi
 
 echo
 echo "  Claude Switcher $("$bin/claude-switcher" version --short) installed to $bin"
+[ -z "$window" ] || echo "  Open \"Claude Switcher\" from the Applications folder in your home folder."
 case ":$PATH:" in
   *":$bin:"*) echo "  Run: claude-switcher" ;;
   *) echo "  Add it to your PATH, e.g. in ~/.zshrc or ~/.bashrc:  export PATH=\"$bin:\$PATH\"" ;;

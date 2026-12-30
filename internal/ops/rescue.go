@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // Orphan is a chat whose history is on disk but that no chat list shows.
@@ -106,6 +106,11 @@ func (e *Env) Rescue(to List, sessions []string) (Result, error) {
 	if to.Dir == "" {
 		return Result{}, errf(NoList, "ref", "")
 	}
+	unlock, err := e.lock()
+	if err != nil {
+		return Result{}, err
+	}
+	defer unlock()
 	orphans, _, err := e.Orphans()
 	if err != nil {
 		return Result{}, err

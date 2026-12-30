@@ -1,37 +1,124 @@
 package ui
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
 )
 
-// m on the account in use shows the plan's counts, then copies the other account's chats in.
-func TestMergeBringsChats(t *testing.T) {
+// openSync is m on the account in use: work has one chat list, so the dialog opens at once.
+func openSync(t *testing.T, a *app) *dialog {
+	t.Helper()
+	a.Update(press(a, "m")())
+	if a.dialog == nil {
+		t.Fatal("m should ask before syncing")
+	}
+	return a.dialog
+}
+
+// cardsIn counts the cards in an account's chat list.
+func cardsIn(t *testing.T, env *ops.Env, account string) int {
+	t.Helper()
+	cards, err := os.ReadDir(filepath.Join(env.Install.DataDir, "claude-code-sessions", account, orgID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(cards)
+}
+
+// m asks once, with how many chats each kind of change touches and no list of chats; Sync writes
+// everything, and Activity lists the sync.
+func TestSyncConfirms(t *testing.T) {
 	env, _ := fixture(t)
 	a := newTestApp(t, env, 100, 30)
-	a.Update(press(a, "m")()) // work has one chat list, so the plan is worked out at once
-	if a.dialog == nil || !strings.Contains(a.dialog.body, i18n.T("ui.merge.counts", "new", 2, "updated", 0, "newer", 0)) {
-		t.Fatalf("m should show the plan's counts first; dialog %+v", a.dialog)
+	d := openSync(t, a)
+	if d.title != i18n.T("ui.sync.title", "name", "work") || !strings.Contains(d.body, "2 into “work”") || !strings.Contains(d.body, "3 new elsewhere") {
+		t.Fatalf("the dialog should count the changes: %q\n%s", d.title, d.body)
 	}
-	press(a, "y")
+	if strings.Contains(d.body, "Trip plan") {
+		t.Errorf("the dialog should not list chats:\n%s", d.body)
+	}
+	checkFrame(t, a)
+	press(a, "enter")
+	if a.runner == nil {
+		t.Fatal("Sync should start the sync")
+	}
 	a.Update(a.runner.try()())
-	if a.runner != nil || !strings.Contains(a.toast.text, "2") {
-		t.Fatalf("the merge should finish with a toast; runner %v, toast %q", a.runner, a.toast.text)
+	if a.runner != nil || !strings.Contains(a.toast.text, "5") {
+		t.Fatalf("the sync should finish with a toast; runner %v, toast %q", a.runner, a.toast.text)
 	}
-	cards, err := os.ReadDir(filepath.Join(env.Install.DataDir, "claude-code-sessions", workID, orgID))
-	if err != nil || len(cards) != 5 {
-		t.Errorf("work's list holds %d cards (%v), want its 3 plus personal's 2", len(cards), err)
+	if n := cardsIn(t, env, workID); n != 5 {
+		t.Errorf("work holds %d cards, want 5", n)
+	}
+	if n := cardsIn(t, env, personID); n != 5 {
+		t.Errorf("personal holds %d cards, want 5", n)
+	}
+	if js, err := env.History(); err != nil || len(js) != 1 || js[0].Action != ops.Sync {
+		t.Errorf("Activity should list the sync: %+v, %v", js, err)
+	}
+}
+
+// conflictFixture is fixture with Trip plan (personal) deleted in work before it was last used.
+func conflictFixture(t *testing.T) *ops.Env {
+	env, _ := fixture(t)
+	id := personID[:8] + "-0000-4000-8000-000000000000"
+	put(t, filepath.Join(env.Install.DataDir, "claude-code-sessions", workID, orgID, "deleted_"+id), fmt.Sprint(now.Add(-2*time.Hour).UnixMilli()))
+	return env
+}
+
+// A chat used after its deletion in the account synced from is left alone, and the dialog says so.
+func TestSyncLeavesConflictsAlone(t *testing.T) {
+	env := conflictFixture(t)
+	a := newTestApp(t, env, 100, 30)
+	d := openSync(t, a)
+	if !strings.Contains(d.body, i18n.T("ui.sync.conflicts", "n", 1, "name", "work")) {
+		t.Fatalf("the dialog should say the conflict is left alone:\n%s", d.body)
+	}
+	press(a, "enter")
+	a.Update(a.runner.try()())
+	if n := cardsIn(t, env, personID); n != 5 {
+		t.Errorf("personal holds %d cards, want 5 (Trip plan kept)", n)
+	}
+	if n := cardsIn(t, env, workID); n != 5 {
+		t.Errorf("work holds %d cards, want its 3, Budget sheet and the marker (Trip plan not pulled)", n)
+	}
+}
+
+// Cancel writes nothing; a plan with nothing to do says so.
+func TestSyncNothingAndCancel(t *testing.T) {
+	env, _ := fixture(t)
+	a := newTestApp(t, env, 100, 30)
+	openSync(t, a)
+	press(a, "esc")
+	if a.dialog != nil || cardsIn(t, env, workID) != 3 {
+		t.Fatal("esc should close the dialog and write nothing")
+	}
+	work, err := env.FindList("work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := env.PlanSync(work)
+	if err == nil {
+		_, err = env.Apply(p)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := openSync(t, a); d.body != i18n.T("ui.sync.nothing") {
+		t.Fatalf("an empty plan should say there is nothing to sync; dialog %+v", d)
 	}
 }
 
 // A plan that arrives after the user started something else is dropped, never opened over it.
-func TestLateMergePlanIsDropped(t *testing.T) {
+func TestLateSyncPlanIsDropped(t *testing.T) {
 	env, _ := fixture(t)
 	a := newTestApp(t, env, 100, 30)
 	plan := press(a, "m")
@@ -94,7 +181,7 @@ func TestOlderStatusIsIgnored(t *testing.T) {
 	env, _ := fixture(t)
 	a := newTestApp(t, env, 100, 30)
 	older := a.Refresh()()
-	if err := env.Vault.SetCurrent("personal"); err != nil {
+	if err := env.Switch("personal"); err != nil {
 		t.Fatal(err)
 	}
 	a.Update(a.Refresh()())

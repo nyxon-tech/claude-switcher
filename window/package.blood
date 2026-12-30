@@ -1,0 +1,23 @@
+Package {
+    name: "switcher"
+    version: "0.0.0"
+    src: "."
+    entry: "switcher.main"
+    windows: Windows {
+        icon: "icon/icon.ico"
+        product: "Claude Switcher"
+        description: "Claude Switcher by Nyxon"
+        company: "Nyxon"
+        copyright: "Copyright (c) 2026 NeezerGu, Nyxon. MIT License."
+    }
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true },
+        Dep { name: "ui.tokens", source: .Blood },
+        Dep { name: "motion", source: .Blood },
+    ]
+    // An app with a window of its own: without this Windows opens a console behind it.
+    ffi: Ffi {
+        windows: Link { ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"] }
+    }
+}

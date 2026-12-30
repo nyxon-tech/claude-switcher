@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // Journal ops are the two things a change does to a file, as v2 wrote them.
@@ -76,7 +78,7 @@ func (j *Journal) Created(path string) error {
 // Removed backs up a file about to be removed or overwritten. Call it before changing the file.
 func (j *Journal) Removed(path string) error {
 	backup := filepath.Join(j.Dir, fmt.Sprintf("%d-%s", len(j.Entries), filepath.Base(path)))
-	if err := copyFile(path, backup); err != nil {
+	if err := files.Copy(path, backup); err != nil {
 		return err
 	}
 	j.Entries = append(j.Entries, Entry{Op: OpRemoved, Path: path, Backup: backup})
@@ -92,18 +94,14 @@ func (j *Journal) Save(summary string) error {
 	return j.write()
 }
 
-// write rewrites journal.json after every entry, so a change cut short can still be undone. It
-// goes through a temp file: a torn journal.json could not be read, so the change could not be undone.
+// write rewrites journal.json after every entry, so a change cut short can still be undone. A
+// torn journal.json could not be read, so the change could not be undone: files.Write never leaves one.
 func (j *Journal) write() error {
 	data, err := json.MarshalIndent(journalFile{j.Action, j.At.Format(time.RFC3339Nano), j.Summary, j.Entries}, "", "\t")
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(j.Dir, "journal.json")
-	if err := os.WriteFile(path+".tmp", data, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(path+".tmp", path)
+	return files.Write(filepath.Join(j.Dir, "journal.json"), data)
 }
 
 // Journals lists every readable journal that changed something, newest first, v2's included
@@ -156,11 +154,11 @@ func (v Vault) Undo(j Journal) error {
 				errs = append(errs, err)
 			}
 		case OpRemoved:
-			errs = append(errs, copyFile(e.Backup, e.Path))
+			errs = append(errs, files.Copy(e.Backup, e.Path))
 		}
 	}
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(j.Dir, "undone"), []byte(time.Now().Format(time.RFC3339Nano)), 0o600)
+	return files.Write(filepath.Join(j.Dir, "undone"), []byte(time.Now().Format(time.RFC3339Nano)))
 }

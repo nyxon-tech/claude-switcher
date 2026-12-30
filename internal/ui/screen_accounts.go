@@ -8,9 +8,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // accountsScreen is home: the brand, then a card per saved account and a ghost card that adds one.
@@ -38,7 +38,7 @@ const (
 	minCardW = 26
 )
 
-type mergePlanMsg struct {
+type syncPlanMsg struct {
 	name string
 	plan ops.Plan
 	err  error
@@ -73,7 +73,7 @@ func (s *accountsScreen) Keys(c *Ctx) []key.Binding {
 		bind("s", "ui.key.save"),
 		bind("r", "ui.key.rename"),
 		bind("d", "ui.key.remove"),
-		bind("m", "ui.key.merge"),
+		bind("m", "ui.key.sync"),
 	}
 }
 
@@ -88,14 +88,14 @@ func (s *accountsScreen) Update(c *Ctx, msg tea.Msg) tea.Cmd {
 		if i := slices.IndexFunc(ps, func(p ops.Profile) bool { return strings.EqualFold(p.Name, s.follow) }); i >= 0 {
 			s.focus, s.follow = i, ""
 		}
-	case mergePlanMsg:
+	case syncPlanMsg:
 		if c.runner != nil || c.dialog != nil { // the user moved on while the plan was worked out
 			return nil
 		}
 		if msg.err != nil {
 			return c.Toast(toastFail, msg.err.Error())
 		}
-		return s.confirmMerge(c, msg.name, msg.plan)
+		return s.confirmSync(c, msg.name, msg.plan)
 	case tea.KeyPressMsg:
 		if c.Loaded {
 			return s.key(c, msg.String())
@@ -156,7 +156,7 @@ func (s *accountsScreen) key(c *Ctx, k string) tea.Cmd {
 	case "d":
 		return s.remove(c, p)
 	case "m":
-		return s.merge(c, p)
+		return s.sync(c, p)
 	}
 	return nil
 }
@@ -267,9 +267,9 @@ func (s *accountsScreen) remove(c *Ctx, p ops.Profile) tea.Cmd {
 	return nil
 }
 
-// merge brings every chat into the profile's chat list, asking which one when its account has
+// sync syncs every chat list with the profile's chat list, asking which one when its account has
 // several (one per organization).
-func (s *accountsScreen) merge(c *Ctx, p ops.Profile) tea.Cmd {
+func (s *accountsScreen) sync(c *Ctx, p ops.Profile) tea.Cmd {
 	var lists []ops.List
 	for _, l := range c.Status.Lists {
 		if p.Account != "" && l.Account == p.Account {
@@ -278,42 +278,60 @@ func (s *accountsScreen) merge(c *Ctx, p ops.Profile) tea.Cmd {
 	}
 	switch len(lists) {
 	case 0:
-		c.Alert(i18n.T("ui.merge.title", "name", p.Name), i18n.T("ui.merge.no_list", "name", p.Name))
+		c.Alert(i18n.T("ui.sync.title", "name", p.Name), i18n.T("ui.sync.no_list", "name", p.Name))
 		return nil
 	case 1:
-		return planMerge(c, p.Name, lists[0])
+		return planSync(c, p.Name, lists[0])
 	}
 	labels := make([]string, len(lists))
 	for i, l := range lists {
 		labels[i] = l.Label
 	}
-	c.Choose(i18n.T("ui.merge.pick", "name", p.Name), "", labels, func(i int) tea.Cmd {
-		return planMerge(c, p.Name, lists[i])
+	c.Choose(i18n.T("ui.sync.pick", "name", p.Name), "", labels, func(i int) tea.Cmd {
+		return planSync(c, p.Name, lists[i])
 	})
 	return nil
 }
 
-func planMerge(c *Ctx, name string, to ops.List) tea.Cmd {
+func planSync(c *Ctx, name string, to ops.List) tea.Cmd {
 	env := c.Env
 	return func() tea.Msg {
-		plan, err := env.PlanMerge(to)
-		return mergePlanMsg{name, plan, err}
+		plan, err := env.PlanSync(to)
+		if err == nil && plan.Cards() == 0 {
+			err = env.RecordSync(to) // nothing to write, but the archive record must exist
+		}
+		return syncPlanMsg{name, plan, err}
 	}
 }
 
-func (s *accountsScreen) confirmMerge(c *Ctx, name string, plan ops.Plan) tea.Cmd {
-	title := i18n.T("ui.merge.title", "name", name)
-	add, upd := plan.Count(ops.Create), plan.Count(ops.Update)
-	if add+upd == 0 {
-		c.Alert(title, i18n.T("ui.merge.nothing", "name", name))
+// confirmSync asks before a sync, with how many chats each kind of change touches, or says there
+// is nothing to sync. Chats used after the deletion in the list synced from are left alone.
+func (s *accountsScreen) confirmSync(c *Ctx, name string, plan ops.Plan) tea.Cmd {
+	title := i18n.T("ui.sync.title", "name", name)
+	conflicts := plan.Chats(ops.Conflict)
+	plan.Steps = slices.DeleteFunc(slices.Clone(plan.Steps), func(st ops.Step) bool { return st.Action == ops.Conflict })
+	if len(plan.Steps) == 0 {
+		body := i18n.T("ui.sync.nothing")
+		if conflicts > 0 {
+			body += "\n" + i18n.T("ui.sync.conflicts", "n", conflicts, "name", name)
+		}
+		c.Alert(title, body)
 		return nil
 	}
-	counts := i18n.T("ui.merge.counts", "new", add, "updated", upd, "newer", plan.Count(ops.SkipNewer))
+	args := []any{"name", name}
+	for _, a := range ops.SyncOrder {
+		args = append(args, string(a), plan.Chats(a))
+	}
+	body := i18n.T("ui.sync.counts", args...)
+	if conflicts > 0 {
+		body += "\n" + i18n.T("ui.sync.conflicts", "n", conflicts, "name", name)
+	}
+	body += "\n" + i18n.T("ui.sync.body", "name", name)
 	env := c.Env
-	c.Confirm(title, counts+"\n"+i18n.T("ui.merge.body"), i18n.T("action.merge"), false, func() tea.Cmd {
+	c.Confirm(title, body, i18n.T("action.sync"), false, func() tea.Cmd {
 		return c.Change(change{
-			title: i18n.T("ui.merge.running", "name", name),
-			steps: []string{i18n.T("ui.step.merged", "name", name)},
+			title: i18n.T("ui.sync.running", "name", name),
+			steps: []string{i18n.T("ui.step.synced", "name", name)},
 			run: func() (string, error) {
 				r, err := env.Apply(plan)
 				return r.Summary, err
@@ -433,8 +451,8 @@ func (g grid) hit(x, y int) (int, bool) {
 	return i, i < g.n
 }
 
-// profileCard is one account: its name and ACTIVE badge, its chats, when its login was saved and
-// its account id.
+// profileCard is one account: its name and ACTIVE badge, its chats, its account id and, last, what
+// is left of its limits, or when its login was saved while those are not known.
 func profileCard(c *Ctx, p ops.Profile, focused bool, width int) string {
 	l, st := c.L(), c.St
 	inner := width - 4 // border and one cell of padding each side
@@ -460,10 +478,21 @@ func profileCard(c *Ctx, p ops.Profile, focused bool, width int) string {
 	if !p.Saved.IsZero() {
 		saved = st.Muted.Render(l.Fit(i18n.T("ui.accounts.saved", "ago", i18n.Ago(p.Saved.Local(), c.Now())), inner))
 	}
+	last := saved
+	if text, least := ops.Left(p.Limits, c.Now()); text != "" && !p.Saved.IsZero() {
+		style := st.Muted
+		switch {
+		case least < 10:
+			style = st.Fail
+		case least < 25:
+			style = st.Warn
+		}
+		last = style.Render(l.Fit(text, inner))
+	}
 	body := strings.Join([]string{
 		l.Row(dot+" "+name, badge, inner),
 		l.Row(chats, id, inner),
-		l.Pad(saved, inner),
+		l.Pad(last, inner),
 	}, "\n")
 	return st.Box(focused).Padding(0, 1).Render(body)
 }

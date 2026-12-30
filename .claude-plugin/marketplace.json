@@ -1,0 +1,12 @@
+{
+  "name": "claude-switcher",
+  "owner": { "name": "NYXON", "url": "https://github.com/nyxon-tech" },
+  "description": "Claude Switcher inside Claude Desktop",
+  "plugins": [
+    {
+      "name": "switch-account",
+      "source": "./mod",
+      "description": "Switch Claude Desktop accounts from above the prompt and see what is left of every account's limits"
+    }
+  ]
+}

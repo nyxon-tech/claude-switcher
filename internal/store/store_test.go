@@ -2,15 +2,19 @@ package store
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 func put(t *testing.T, path, text string) {
@@ -71,6 +75,8 @@ func TestValidName(t *testing.T) {
 		{"a:b", false},
 		{"‌لبه", false},
 		{"CON", false},
+		{"cache", false},
+		{"Cache", false},
 		{"nul", false},
 		{"Nul.work", false},
 		{"com1", false},
@@ -155,6 +161,29 @@ func login(t *testing.T, data string) string {
 	return strings.Join(parts, ";")
 }
 
+func TestColoursStay(t *testing.T) {
+	v, data := Vault{Dir: t.TempDir()}, t.TempDir()
+	fillLogin(t, data, "x")
+	for _, name := range []string{"client", "personal", "work"} {
+		must(t, v.SaveLogin(name, data, items))
+	}
+	want := func(names []string, colours ...int) {
+		t.Helper()
+		if got := v.Colours(names); !slices.Equal(got, colours) {
+			t.Errorf("colours of %v = %v, want %v", names, got, colours)
+		}
+	}
+	want([]string{"client", "personal", "work"}, 0, 1, 2)
+	must(t, v.Remove("client"))
+	must(t, v.Rename("work", "a job"))
+	must(t, v.SaveLogin("personal", data, items)) // saved again at a switch
+	want([]string{"a job", "personal"}, 2, 1)
+	want([]string{"a job", "new", "personal", ""}, 2, 0, 1, 3) // two that are not saved yet
+	if ps, _ := v.Profiles(); len(ps) != 2 || files.Exists(filepath.Join(v.Dir, "new")) || files.Exists(filepath.Join(v.Dir, colourFile)) {
+		t.Error("asking for the colour of a login that is not saved wrote something")
+	}
+}
+
 func TestLoginSaveClearRestore(t *testing.T) {
 	root := t.TempDir()
 	data, v := filepath.Join(root, "Claude"), Vault{Dir: filepath.Join(root, "vault")}
@@ -215,6 +244,55 @@ func TestLoginSaveClearRestore(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(v.Dir, "personal", "IndexedDB")); err == nil {
 		t.Error("a folder missing at the source should be removed from the profile")
 	}
+}
+
+// An item that cannot be read stops the change before anything moves.
+func TestUnreadableItemChangesNothing(t *testing.T) {
+	v, data := Vault{Dir: t.TempDir()}, t.TempDir()
+	fillLogin(t, data, "work")
+	must(t, v.SaveLogin("work", data, items))
+	saved := hash(t, filepath.Join(v.Dir, "work"))
+	fillLogin(t, data, "personal")
+	live := login(t, data)
+
+	bad := append([]string{"no\x00name"}, items...) // no system can open a name with a zero byte in it
+	if v.SaveLogin("work", data, bad) == nil || v.RestoreLogin("work", data, bad) == nil || ClearLogin(data, bad) == nil {
+		t.Fatal("the unreadable item should stop the change")
+	}
+	if login(t, data) != live || hash(t, filepath.Join(v.Dir, "work")) != saved {
+		t.Error("a failed change left something changed")
+	}
+	bad = append(items[:len(items):len(items)], "no\x00name") // now every item has moved before it fails
+	if ClearLogin(data, bad) == nil {
+		t.Fatal("the unreadable item should stop the change")
+	}
+	if login(t, data) != live {
+		t.Error("the items that had moved were not put back")
+	}
+	if left := append(Unfinished(v.Dir), Unfinished(data)...); len(left) > 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
+// An antivirus can still read the old login when it is to be thrown away. The switch happened.
+func TestLeftoverDoesNotFailTheChange(t *testing.T) {
+	v, data := Vault{Dir: t.TempDir()}, t.TempDir()
+	fillLogin(t, data, "work")
+	must(t, v.SaveLogin("work", data, items))
+	work := login(t, data)
+	fillLogin(t, data, "personal")
+
+	t.Cleanup(func() { removeAll = os.RemoveAll })
+	removeAll = func(string) error { return errors.New("in use") }
+	must(t, v.SaveLogin("personal", data, items))
+	must(t, v.RestoreLogin("work", data, items))
+	if login(t, data) != work {
+		t.Error("not signed in as work")
+	}
+	if len(Unfinished(v.Dir)) != 1 || len(Unfinished(data)) != 1 {
+		t.Error("what stayed behind should be found")
+	}
+	must(t, ClearLogin(data, items))
 }
 
 func TestLoginRefusesEmptyPaths(t *testing.T) {

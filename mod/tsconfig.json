@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "jsx": "react",
+    "jsxFactory": "h",
+    "jsxFragmentFactory": "Fragment",
+    // Claude Code writes its types here when it loads the mod: `claude --plugin-dir mod`.
+    "typeRoots": [".claude-plugin/types"],
+    "types": ["claude-code"]
+  },
+  "include": ["hooks", "tests"]
+}

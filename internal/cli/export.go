@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
 )
 
 func (a *app) exportCommand() *cobra.Command {
@@ -38,8 +38,8 @@ func (a *app) export(ref, format, output string) error {
 		return env.Export(c, format, a.stdout)
 	}
 	path := output
-	if path == "" {
-		path = freeName(fileName(c), "."+format)
+	if st, err := os.Stat(output); output == "" || err == nil && st.IsDir() {
+		path = freeName(filepath.Join(output, fileName(c)), "."+format)
 	}
 	f, err := os.Create(path)
 	if err != nil {
@@ -66,7 +66,7 @@ func (a *app) findChat(env *ops.Env, ref string) (ops.Chat, error) {
 	if err != nil {
 		return ops.Chat{}, err
 	}
-	chats, err := allChats(env, lists)
+	chats, err := env.Chats(lists...)
 	if err != nil {
 		return ops.Chat{}, err
 	}

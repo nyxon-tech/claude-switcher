@@ -9,11 +9,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // Options choose the folders to work on; "" finds the usual one.
@@ -85,6 +85,7 @@ const (
 	AmbiguousChat  Code = "ambiguous-chat" // ref, n
 	NoHistory      Code = "no-history"     // the chat's transcript is gone
 	BadFormat      Code = "bad-format"     // format
+	Busy           Code = "busy"           // another Claude Switcher is changing something
 )
 
 // Error is a refusal the user can act on. Args are the name, value pairs its text needs.
@@ -113,6 +114,15 @@ func (e *Env) closed() error {
 		return errf(DesktopRunning)
 	}
 	return nil
+}
+
+// lock keeps any other Claude Switcher from changing something until unlock is called.
+func (e *Env) lock() (unlock func(), err error) {
+	unlock, err = e.Vault.Lock()
+	if errors.Is(err, store.ErrLocked) {
+		return nil, errf(Busy)
+	}
+	return unlock, err
 }
 
 // live is the account Desktop is signed into.

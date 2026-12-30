@@ -7,7 +7,15 @@ permissions:
   id-token: write
   attestations: write
 jobs:
+  window:
+    uses: ./.github/workflows/window.yml
+    with:
+      version: ${{ github.ref_name }}
+    permissions:
+      contents: read
+
   release:
+    needs: window
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -16,6 +24,11 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: archive-*
+          path: window/dist
+          merge-multiple: true
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
@@ -43,7 +56,9 @@ jobs:
         run: |
           irm https://raw.githubusercontent.com/nyxon-tech/claude-switcher/main/install.ps1 | iex
           & "$env:LOCALAPPDATA\Programs\claude-switcher\claude-switcher.exe" version
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\claude-switcher\window\claude-switcher-window.exe")) { throw 'The window is missing' }
       - if: runner.os != 'Windows'
         run: |
           curl -fsSL https://raw.githubusercontent.com/nyxon-tech/claude-switcher/main/install.sh | sh
           ~/.local/bin/claude-switcher version --short | grep "${GITHUB_REF_NAME#v}"
+          if [ "$RUNNER_OS" = macOS ]; then test -x "$HOME/Applications/Claude Switcher.app/Contents/MacOS/claude-switcher-window"; fi

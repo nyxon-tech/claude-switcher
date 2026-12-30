@@ -1,0 +1,234 @@
+namespace switcher
+
+const SAMPLE: str = r#"{"protocol":1,"running":true,"signedIn":true,"accounts":[
+{"name":"client","short":"2 chats","last":"s-client"},
+{"name":"work","current":true,"now":0.18,"week":0.54,"short":"18% left","note":"Refills at 14:20","last":"s-work"}],
+"lists":[{"label":"work","ref":"w/1","signedIn":true,"chats":2},{"label":"client","ref":"c/1","chats":2}],
+"chats":[{"id":"a","title":"Design Review","project":"web","find":"design review web","lists":[0,1]},
+{"id":"b","title":"بازبینی کد","project":"api","find":"بازبینی کد api","lists":[0]},
+{"id":"c","title":"Landing page","project":"web","find":"landing page web","lists":[1]}],
+"changes":[{"summary":"Undone one","when":"1h ago","undone":true},{"summary":"Copied 1 chat","when":"2h ago"}],"new":[1]}"#
+
+fn sample() -> State {
+    let s = State {}
+    s.finish(Job { kind: .Read, args: [], said: "" }, Answer { ok: true, text: SAMPLE })
+    s
+}
+
+fn tell(mut s: State, move msg: Msg) {
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut s, move msg, mut cmds)
+}
+
+fn spoken(j: Job) -> str {
+    let out = ""
+    for a in j.args { if out != "" { out.push(" ") }; out.push(a) }
+    out
+}
+
+test "the snapshot lands on the account in use" {
+    let s = sample()
+    assert s.loaded && s.now.problem == "" && s.shown == 1 && !s.at_work()
+    assert s.now.accounts[0].now == -1.0 // never seen
+    assert s.undoable() is .Some(1)
+    assert !s.limitless()
+    s.now.accounts[1].now = -1.0
+    s.now.accounts[1].week = -1.0
+    assert s.limitless()
+}
+
+test "a switch waits while Claude is open, and can be taken back" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    assert s.shown == 0 && s.going is .Waiting(_) && s.todo.len() == 0
+    tell(mut s, .Cancel)
+    assert s.shown == 1 && s.going == .No
+    tell(mut s, .Use(0))
+    for _ in 0..PATIENCE { tell(mut s, .Count) }
+    assert s.going == .Running && s.todo.len() == 1
+    assert spoken(s.todo[0]) == "switch client --yes --json --bring s-work"
+    tell(mut s, .Use(1)) // too late
+    assert s.shown == 0 && s.todo.len() == 1
+}
+
+test "pressing the waiting card again switches at once" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    tell(mut s, .Use(0))
+    assert s.going == .Running
+}
+
+test "pressing the account in use takes a waiting switch back" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    tell(mut s, .Use(1))
+    assert s.going == .No && s.shown == 1 && s.todo.len() == 0
+}
+
+test "with Claude closed a switch starts at once, without the chat when that is off" {
+    let s = sample()
+    s.now.running = false
+    s.now.bring = false
+    tell(mut s, .Use(0))
+    assert s.going == .Running && spoken(s.todo[0]) == "switch client --yes --json"
+}
+
+test "a switch that failed puts the card back and says why" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    tell(mut s, .Use(0))
+    let job = s.todo.remove(0)?
+    s.finish(job, Answer { ok: false, text: "Claude is still open" })
+    assert s.shown == 1 && s.going == .No && !s.at_work()
+    assert s.toast is .Some(t) && !t.good && t.text == "Claude is still open"
+}
+
+test "a change reads everything again and tells the program's own summary" {
+    let s = sample()
+    tell(mut s, .Open(.Chat(2)))
+    tell(mut s, .Copy(0))
+    assert spoken(s.todo[0]) == "copy --from c/1 --to w/1 c --yes --json" && s.sheet == .None
+    tell(mut s, .Undo) // one at a time
+    assert s.todo.len() == 1
+    let job = s.todo.remove(0)?
+    s.finish(job, Answer { ok: true, text: r#"{"summary":"Copied 1 chat to work","undoable":true}"# })
+    assert s.toast is .Some(t) && t.good && t.undo && t.text == "Copied 1 chat to work"
+    assert spoken(s.todo[0]) == "_window"
+}
+
+test "the search folds case and Persian letters, within the account chosen" {
+    let s = sample()
+    tell(mut s, .Find("  DESIGN"))
+    assert s.found() == [0]
+    tell(mut s, .Find("بازبيني ك")) // typed on an Arabic keyboard
+    assert s.found() == [1]
+    tell(mut s, .Find(""))
+    tell(mut s, .Only(.Some(1)))
+    assert s.found() == [0, 2]
+}
+
+test "renaming needs a new name" {
+    let s = sample()
+    tell(mut s, .Open(.Account(1)))
+    assert s.name == "work"
+    tell(mut s, .Rename)
+    assert s.todo.len() == 0
+    tell(mut s, .Name(" office "))
+    tell(mut s, .Rename)
+    assert spoken(s.todo[0]) == "rename work office --yes --json"
+}
+
+test "removing an account takes a second press" {
+    let s = sample()
+    tell(mut s, .Open(.Account(0)))
+    tell(mut s, .Remove)
+    assert s.sure && s.todo.len() == 0
+    tell(mut s, .Back)
+    tell(mut s, .Open(.Account(0)))
+    tell(mut s, .Remove) // the first press again
+    assert s.todo.len() == 0
+    tell(mut s, .Remove)
+    assert spoken(s.todo[0]) == "remove client --yes --json"
+}
+
+test "the chats open without the search of the last time" {
+    let s = sample()
+    tell(mut s, .Go(.Chats))
+    tell(mut s, .Find("design"))
+    tell(mut s, .Only(.Some(1)))
+    tell(mut s, .Back)
+    assert s.page == .Accounts && s.left == .Chats && s.found().len() == 1 // still seen leaving
+    tell(mut s, .Go(.Chats))
+    assert s.found().len() == 3
+}
+
+test "another version of the program is refused" {
+    let s = State {}
+    s.finish(Job { kind: .Read, args: [], said: "" }, Answer { ok: true, text: r#"{"protocol":2}"# })
+    assert s.loaded && s.now.problem != ""
+}
+
+test "the reason of a refusal is its line without the mark" {
+    assert reason("› closing\n  ✗ There is no profile “x”.\n  See --help\n") == "There is no profile “x”."
+    assert reason("panic: no") == "panic: no"
+}
+
+test "an undo says so instead of naming the change it took back" {
+    let s = sample()
+    tell(mut s, .Undo)
+    let job = s.todo.remove(0)?
+    s.finish(job, Answer { ok: true, text: r#"{"summary":"Copied 1 chat to work"}"# })
+    assert s.toast is .Some(t) && t.good && !t.undo && t.text == "Undone"
+}
+
+fn arrives(mut s: State, text: str) { s.finish(Job { kind: .Peek, args: [], said: "" }, Answer { ok: true, text: text.clone() }) }
+/// The sample with a new account and its chat in front of everything.
+fn shifted() -> str {
+    SAMPLE.replace(r#""accounts":["#, r#""accounts":[{"name":"a new one"},"#).replace(r#""chats":[{"id":"a""#, r#""chats":[{"id":"n","lists":[0]},{"id":"a""#).replace(r#""lists":[{"label""#, r#""lists":[{"label":"a new one","ref":"n/1"},{"label""#)
+}
+
+test "a look at the time does not end a countdown, or move it to another account" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    arrives(mut s, shifted())
+    assert s.going is .Waiting(_) && s.now.accounts[s.shown].name == "client"
+    tell(mut s, .Use(s.shown)) // pressed again: it starts, and another look comes first
+    arrives(mut s, SAMPLE)
+    assert s.going == .Running && s.now.accounts[s.shown].name == "client"
+}
+
+test "what a switch did ends it" {
+    let s = sample()
+    tell(mut s, .Use(0))
+    tell(mut s, .Use(0))
+    s.finish(s.todo.remove(0)?, Answer { ok: true, text: "{}" })
+    s.finish(s.todo.remove(0)?, Answer { ok: true, text: SAMPLE.replace(r#"client","#, r#"client","current":true,"#).replace(r#"work","current":true"#, r#"work""#) })
+    assert s.going == .No && s.shown == 0 && s.idle()
+}
+
+test "an open sheet stays with what it is about" {
+    let s = sample()
+    tell(mut s, .Open(.Chat(1)))
+    tell(mut s, .Only(.Some(1)))
+    arrives(mut s, shifted())
+    assert s.sheet == .Chat(2) && s.now.chats[2].id == "b" && s.only == .Some(2)
+    tell(mut s, .Open(.Account(1)))
+    arrives(mut s, r#"{"protocol":1,"accounts":[{"name":"work","current":true}]}"#)
+    assert s.sheet == .None && s.only == .None
+}
+
+test "a look at the time keeps nobody waiting" {
+    let s = sample()
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 1 && !s.at_work() && !s.idle()
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 1
+    tell(mut s, .Undo)
+    assert s.todo.len() == 2 && s.at_work()
+}
+
+test "an account in use without a name gets one first" {
+    let s = sample()
+    s.now.accounts[1].name = ""
+    s.now.accounts[1].saved = false
+    tell(mut s, .Use(0))
+    assert s.sheet == .Account(1) && s.going == .No && s.todo.len() == 0
+    tell(mut s, .Back)
+    tell(mut s, .Open(.Add))
+    assert s.sheet == .Account(1)
+    tell(mut s, .Name("office"))
+    tell(mut s, .Save)
+    assert spoken(s.todo[0]) == "save office --yes --json"
+}
+
+test "nothing is read again under an open sheet or in a countdown" {
+    let s = sample()
+    tell(mut s, .Open(.Add))
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 0
+    tell(mut s, .Back)
+    s.now.running = true
+    tell(mut s, .Use(0))
+    tell(mut s, .Refresh)
+    assert s.todo.len() == 0 && s.going is .Waiting(_)
+}

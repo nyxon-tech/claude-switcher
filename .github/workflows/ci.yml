@@ -1,9 +1,14 @@
 name: ci
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
+# A newer push makes the runs of the older one pointless
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
@@ -39,6 +44,22 @@ jobs:
           ./install.ps1 -Binary ./claude-switcher.exe -NoShortcut
           & "$env:LOCALAPPDATA\Programs\claude-switcher\claude-switcher.exe" version
           ./install.ps1 -Uninstall
+
+  mod:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - run: claude plugin validate --strict .
+      - run: claude plugin validate --strict mod
+      - run: claude plugin test mod
 
   release-check:
     runs-on: ubuntu-latest

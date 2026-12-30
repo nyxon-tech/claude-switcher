@@ -70,6 +70,7 @@ func Visual(s string, base Dir) string {
 // Line prepares one line of text for display in mode m: Visual for App (and Auto), unchanged
 // for Terminal and Off.
 func (m Mode) Line(s string, base Dir) string {
+	s = plain(s)
 	if m == Terminal || m == Off {
 		return s
 	}
@@ -78,6 +79,7 @@ func (m Mode) Line(s string, base Dir) string {
 
 // Width is how many terminal cells Line(s, base) takes.
 func (m Mode) Width(s string) int {
+	s = plain(s)
 	if m == Terminal || m == Off {
 		return m.cells(s)
 	}
@@ -89,6 +91,7 @@ func (m Mode) Width(s string) int {
 // Fit shortens s at its logical end with "…" so that its displayed form fits width cells, then
 // returns Line of it. Text that already fits is only passed through Line.
 func (m Mode) Fit(s string, width int, base Dir) string {
+	s = plain(s)
 	if width <= 0 {
 		return ""
 	}
@@ -144,4 +147,21 @@ func Fold(s string) string {
 		}
 		return unicode.ToLower(r)
 	}, s)
+}
+
+// plain takes the terminal codes out of text that came from a file: a chat's title could
+// otherwise move the cursor, clear the screen or fill the clipboard.
+func plain(s string) string {
+	if !strings.ContainsFunc(s, unicode.IsControl) {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\n', r == '\r', r == '\t':
+			return ' '
+		case unicode.IsControl(r):
+			return -1
+		}
+		return r
+	}, ansi.Strip(s))
 }

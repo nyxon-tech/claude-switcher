@@ -1,0 +1,166 @@
+/// What rises from the bottom: a new account, more about one, and where a chat may go.
+namespace switcher
+
+fn sheets(s: State, k: Look, mut v: ui.View<Msg>) {
+    let up = v.spring("sheet", if s.sheet == .None { 0.0 } else { 1.0 }, SLIDE)
+    if up < 0.001 { return }
+    // The one just closed is still drawn on its way down. What it was about may be gone by then.
+    let what = if s.sheet == .None { s.closed } else { s.sheet }
+    let h = match what {
+        .Account { at } => { if at >= s.now.accounts.len() { return }; account_height(s, at) }
+        .Chat { at } => { if at >= s.now.chats.len() { return }; chat_height(s, at) }
+        .Tidy => 236.0
+        _ => 232.0
+    }
+    v.stack("over", ui.Box { h: .Fill, style: v.style(ui.Style { overlay: true, blocks_input: s.sheet != .None }) }) { mut v =>
+        if s.sheet != .None { v.key(.Escape, ui.Mods {}, .Back) } // the window's own does not reach past a sheet
+        let dim: f32 = if k.light { 0.28 } else { 0.50 }
+        v.stack("scrim", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(rgb(0x04050a, dim * ui.clamp01(up))) }) }) { mut v =>
+            if s.sheet != .None { v.on_click(.Back); v.describe_click_label("Close") }
+        }
+        pane(mut v, "sheet", Look { dy: 0.0, ..k }, Place { x: k.left, y: k.dy + k.h - SIDE - h + (1.0 - up) * (h + SIDE + 40.0), w: k.col, h, r: 30.0 }, .Sheet) { mut v =>
+            // Takes the presses that hit nothing on the sheet, which would fall through and close it.
+            v.stack("floor", ui.Box { w: .Fixed(k.col), h: .Fixed(h) }) { mut v => v.on_click(.Tick); v.describe_traversal(-1); v.decorative() }
+            v.col("in", ui.Box { h: .Fill }) { mut v =>
+                match what {
+                    .Account { at } => about_account(s, at, k, mut v)
+                    .Chat { at } => about_chat(s, at, k, mut v)
+                    .Tidy => tidy(s, k, mut v)
+                    _ => add(s, k, mut v)
+                }
+            }
+        }
+    }
+}
+
+const EDGE: f32 = 22.0
+/// The top of a sheet: its name, a line about it, and the way out.
+fn heading(mut v: ui.View<Msg>, name: str, more: str, k: Look) {
+    v.row("head", ui.Box { gap: 10.0, pad: ui.Insets { left: EDGE, top: 16.0, right: 14.0, bottom: 0.0 } }) { mut v =>
+        v.col("w", ui.Box { w: .Fill }) { mut v =>
+            line(mut v, "n", name, k.ink, 20.0, DISPLAY, k.col - 76.0)
+            v.describe_heading()
+            if more != "" { line(mut v, "m", more, k.soft, 13.0, TEXT, k.col - 90.0) }
+        }
+        v.stack("x", ui.Box { w: .Fixed(30.0), h: .Fixed(30.0), style: v.style(ui.Style { corners: .Circle, bg: .Some(k.veil(0.10)), hover_bg: .Some(k.veil(0.18)), pressed_bg: .Some(k.veil(0.26)) }) }) { mut v =>
+            v.on_click(.Back)
+            v.describe_click_label("Close")
+            icon(mut v, .Close, 30.0, k.soft)
+        }
+    }
+}
+
+fn add(s: State, k: Look, mut v: ui.View<Msg>) {
+    let first = if s.now.accounts.len() > 0 { s.called(s.current()) } else { "" }
+    heading(mut v, "Add an account", "", k)
+    v.col("b", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: EDGE, top: 8.0, right: EDGE, bottom: EDGE } }) { mut v =>
+        v.text("t", if first == "" { "Claude opens signed out, ready for the new account." } else { drawn("${first} is kept. Claude opens signed out, ready for the new account.") }, words(mut v, k.soft, 14.0, TEXT))
+        v.space()
+        field(mut v, "name", "A name, like work", s.name, s.typed, k, 16.0) { move t => .Name(move t) }
+        v.key(.Enter, ui.Mods {}, .Add)
+        button(mut v, "go", if s.now.running { "Close Claude and sign in" } else { "Sign in" }, .Main, s.name.trim() != "" && !s.at_work(), k, .Add)
+    }
+}
+
+fn account_height(s: State, at: u64) -> f32 {
+    let a = s.now.accounts[at]
+    if !a.saved { return if a.name == "" { 196.0 } else { 150.0 } }
+    if a.current { 190.0 } else { 258.0 }
+}
+
+fn about_account(s: State, at: u64, k: Look, mut v: ui.View<Msg>) {
+    let a = s.now.accounts[at]
+    heading(mut v, s.called(at), a.note, k)
+    v.col("b", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets { left: EDGE, top: 16.0, right: EDGE, bottom: EDGE } }) { mut v =>
+        if !a.saved {
+            if a.name == "" { field(mut v, "name", "A name, like work", s.name, s.typed, k, 16.0) { move t => .Name(move t) } }
+            v.key(.Enter, ui.Mods {}, .Save)
+            button(mut v, "save", s.saving(), .Main, s.name.trim() != "" && !s.at_work(), k, .Save)
+            return
+        }
+        let new = s.name.trim()
+        field(mut v, "name", "Name", s.name, s.typed, k, 16.0) { move t => .Name(move t) }
+        v.key(.Enter, ui.Mods {}, .Rename)
+        button(mut v, "rename", "Rename", .Main, new != "" && new != a.name && !s.at_work(), k, .Rename)
+        if !a.current {
+            hair(mut v, "h", k)
+            // Not to be taken back, so the button asks once more, in its own place.
+            button(mut v, "remove", if s.sure { "Forget its sign-in for good" } else { "Remove from this list" }, .Harm, !s.at_work(), k, .Remove)
+        }
+    }
+}
+
+/// Claude has to be closed while its files change. It is asked to quit and opens again after.
+fn State.saving(s: State) -> str { if s.now.running { "Restart Claude and save" } else { "Save" } }
+
+/// The accounts a chat can still go to.
+fn State.missing(s: State, at: u64) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..s.now.lists.len() {
+        let there = false
+        for l in s.now.chats[at].lists { if l == i { there = true } }
+        if !there { out.push(i) }
+    }
+    out
+}
+
+fn chat_height(s: State, at: u64) -> f32 {
+    let rows = s.missing(at).len()
+    let shown = if rows > 4 { 4 } else { rows }
+    84.0 + (if rows == 0 { 30.0 } else { shown.to_f32() * 48.0 + if s.now.running { 24.0 } else { 0.0 } }) + if s.now.chats[at].lost { 46.0 } else { 66.0 }
+}
+
+fn about_chat(s: State, at: u64, k: Look, mut v: ui.View<Msg>) {
+    let c = s.now.chats[at]
+    heading(mut v, c.title, about(c), k)
+    v.rect("gap", ui.Box { h: .Fixed(12.0) })
+    let to = s.missing(at)
+    v.scroll("to", ui.Box { h: .Fill }) { mut v =>
+        for l in to {
+            v.row("l${l}", ui.Box { h: .Fixed(48.0), align: .Center, gap: 8.0, pad: ui.Insets.xy(EDGE, 0.0) }) { mut v =>
+                dot(mut v, "d", s.ink_of(l), k)
+                line(mut v, "n", s.now.lists[l].label, k.ink, 15.0, TEXT_MEDIUM, k.col - 220.0)
+                v.space()
+                small(mut v, "copy", "Copy here", !s.at_work(), k, .Copy(l))
+                small(mut v, "move", "Move", !s.at_work(), k, .Move(l))
+            }
+        }
+        if to.len() == 0 { v.col("all", ui.Box { pad: ui.Insets.xy(EDGE, 6.0) }) { mut v => v.text("t", "Every account has this chat.", words(mut v, k.soft, 14.0, TEXT)) } }
+    }
+    if s.now.running && to.len() > 0 {
+        v.col("r", ui.Box { pad: ui.Insets { left: EDGE, top: 4.0, right: EDGE, bottom: 4.0 } }) { mut v => v.text("t", "Claude restarts when you copy or move.", words(mut v, k.soft, 12.0, TEXT)) }
+    }
+    v.col("e", ui.Box { pad: ui.Insets { left: EDGE, top: 6.0, right: EDGE, bottom: 20.0 } }) { mut v =>
+        if c.lost { v.text("t", "Its messages are gone from this computer.", words(mut v, k.soft, 13.0, TEXT)) }
+        else { button(mut v, "export", "Save as a web page", .Plain, !s.at_work(), k, .Export) }
+    }
+}
+
+fn small(mut v: ui.View<Msg>, key: str, label: str, ready: bool, k: Look, msg: Msg) {
+    let st = v.style(ui.Style { corners: .Capsule, bg: .Some(k.veil(0.12)), hover_bg: .Some(k.veil(0.20)), pressed_bg: .Some(k.veil(0.28)), opacity: if ready { 1.0 } else { 0.4 }, pad: ui.Insets.xy(13.0, 0.0) })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed(30.0), style: st, align: .Center }) { mut v =>
+        if ready { v.on_click(msg.clone()) }
+        v.text("t", label, words(mut v, k.ink, 13.0, TEXT_SEMI))
+    }
+}
+
+fn tidy(s: State, k: Look, mut v: ui.View<Msg>) {
+    let me = if s.now.accounts.len() > 0 { s.called(s.current()) } else { "this account" }
+    heading(mut v, "Tidy up chats", if s.now.running { "Claude restarts for it. Undo is in Activity." } else { "Both can be undone in Activity" }, k)
+    v.col("b", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets { left: EDGE - 8.0, top: 14.0, right: EDGE - 8.0, bottom: 14.0 } }) { mut v =>
+        choice(mut v, "sync", "Same chats in every account", "What you deleted or archived in ${me} follows", k, !s.at_work(), .Sync)
+        choice(mut v, "rescue", "Find lost chats", "Chats that no account shows come back", k, !s.at_work(), .Rescue)
+    }
+}
+
+fn choice(mut v: ui.View<Msg>, key: str, name: str, more: str, k: Look, ready: bool, msg: Msg) {
+    let st = v.style(ui.Style { radius: 18.0, bg: .Some(k.veil(0.08)), hover_bg: .Some(k.veil(0.14)), pressed_bg: .Some(k.veil(0.22)), opacity: if ready { 1.0 } else { 0.4 }, pad: ui.Insets.xy(16.0, 0.0) })
+    v.row(key, ui.Box { h: .Fixed(62.0), style: st, align: .Center, gap: 10.0 }) { mut v =>
+        if ready { v.on_click(msg.clone()) }
+        v.col("w", ui.Box { w: .Fill }) { mut v =>
+            line(mut v, "n", name, k.ink, 15.0, TEXT_MEDIUM, k.col - 90.0)
+            line(mut v, "m", more, k.soft, 12.0, TEXT, k.col - 90.0)
+        }
+        v.stack("go", ui.Box { w: .Fixed(10.0), h: .Fixed(14.0) }) { mut v => icon(mut v, .Next, 14.0, k.soft) }
+    }
+}

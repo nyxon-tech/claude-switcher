@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/transcript"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 const sample = `{"sessionId":"local_aaa","cliSessionId":"s2","priorCliSessionIds":["s0","s1"],"cwd":"C:\\work\\proj","title":"بازبینی <div> & co","lastActivityAt":1789898700000,"createdAt":1789898400000,"isArchived":true,"model":"claude-opus-5","rewindEdges":[{"id":1,"at":2.5e3}],"isStarred":true,"future":{"x":null}}`
@@ -125,21 +125,6 @@ func TestNewCardModelAndTitleFallbacks(t *testing.T) {
 		if c.Created() != 0 {
 			t.Errorf("zero start should give createdAt 0, got %d", c.Created())
 		}
-	}
-}
-
-func TestWriteFileAtomic(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "local_x.json")
-	for _, text := range []string{"first", "second"} {
-		if err := WriteFileAtomic(path, []byte(text)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	data, _ := os.ReadFile(path)
-	entries, _ := os.ReadDir(dir)
-	if string(data) != "second" || len(entries) != 1 {
-		t.Fatalf("content %q, %d files", data, len(entries))
 	}
 }
 

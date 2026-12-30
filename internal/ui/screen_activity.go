@@ -9,9 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/transcript"
 )
 
 // activityScreen is the timeline of changes to the chat lists, newest first, with undo.
@@ -34,8 +35,8 @@ type historyMsg struct {
 // listTop is the blank line between the divider and the first row.
 const listTop = 1
 
-// actionIcons mark each kind of change.
-var actionIcons = map[string]string{ops.Copy: "+", ops.Move: "→", ops.Merge: "»", ops.Rescue: "↑"}
+// actionIcons mark each kind of change. "merge" is kept for changes recorded by earlier versions.
+var actionIcons = map[string]string{ops.Copy: "+", ops.Move: "→", ops.Sync: "⇄", "merge": "»", ops.Rescue: "↑"}
 
 func (*activityScreen) Title() string { return i18n.T("tab.activity") }
 func (*activityScreen) Typing() bool  { return false }
@@ -236,7 +237,7 @@ func (s *activityScreen) details(c *Ctx, width, height int) string {
 		if e.Op == store.OpCreated {
 			created++
 		}
-		names = append(names, folder(e.Path))
+		names = append(names, transcript.Folder(e.Path))
 	}
 	at := j.At.Local()
 	when := i18n.Date(at) + " · " + at.Format("15:04")

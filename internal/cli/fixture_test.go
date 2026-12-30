@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ops"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/rtl"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ops"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/rtl"
 )
 
 const (
@@ -69,6 +69,17 @@ func (f *fixture) term(mode rtl.Mode, width int, args ...string) result {
 	args = append(args, "--data-dir", f.data, "--vault-dir", f.vault, "--projects-dir", f.projects)
 	a := newApp(Build{Version: "3.0.0", Commit: "abc1234", Date: "2026-09-29T10:00:00Z"}, args, strings.NewReader(""), &out, &errOut)
 	a.tty, a.mode, a.width = true, mode, width
+	code := a.execute(context.Background(), args)
+	return result{out.String(), errOut.String(), code}
+}
+
+// answer runs a command as if stdin were a terminal on which the user types input.
+func (f *fixture) answer(input string, args ...string) result {
+	f.t.Helper()
+	var out, errOut bytes.Buffer
+	args = append(args, "--data-dir", f.data, "--vault-dir", f.vault, "--projects-dir", f.projects)
+	a := newApp(Build{Version: "3.0.0", Commit: "abc1234", Date: "2026-09-29T10:00:00Z"}, args, strings.NewReader(input), &out, &errOut)
+	a.ttyIn = true
 	code := a.execute(context.Background(), args)
 	return result{out.String(), errOut.String(), code}
 }
@@ -205,7 +216,7 @@ func keys(m map[string]any) []string {
 
 // fakeDesktop stands in for a running Claude Desktop. It closes on the poll closeAt.
 type fakeDesktop struct {
-	running                          bool
+	running, quits                   bool // quits: it goes when asked to
 	closeAt, polls, launches, forced int
 }
 
@@ -216,7 +227,13 @@ func (d *fakeDesktop) Running() (bool, error) {
 	}
 	return d.running, nil
 }
-func (d *fakeDesktop) Quit() error      { return platform.ErrManualQuit }
+func (d *fakeDesktop) Quit() error {
+	if !d.quits {
+		return platform.ErrManualQuit
+	}
+	d.running = false
+	return nil
+}
 func (d *fakeDesktop) ForceQuit() error { d.forced++; d.running = false; return nil }
 func (d *fakeDesktop) Launch() error    { d.launches++; return nil }
 func (d *fakeDesktop) StopHelpers()     {}

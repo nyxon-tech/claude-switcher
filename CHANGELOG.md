@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 4.0.0
+
+Claude Switcher has a window, and a button inside Claude itself.
+
+### New
+- **A window for Windows and the Mac** (Apple silicon, macOS 15 or later), written in [Blood](https://github.com/anomalyco/blood). Press an account to switch, take your last chat along, search and move chats, see usage, and undo from the message that tells what was done. Two themes, Liquid Glass and coloured cards, each light and dark. It follows the system's settings for less motion and less transparency. The installers get it, and `claude-switcher window` opens it.
+- **A button inside Claude Desktop**, a plugin for Claude Code: what is left of your limits above the prompt, and a list to switch from. `/switch work` does the same. The chat you are in comes along.
+- **What is left of every account's limits**, kept from the last time an account was used, with the time a used-up one refills. The plugin above hands them over.
+- **`switch --background`** switches from inside Claude Desktop, and **`switch --bring <session>`** puts a chat in the other account on the way.
+- `export --output` takes a folder.
+- A double-click on the program in Explorer opens the app.
+
+### Changed
+- **Sync replaces merge.** `sync --to work` makes every chat list match the one of `work`: chats deleted or archived there are deleted or archived in the others too. Merge used to bring deleted chats back. A chat used after it was deleted is left alone, and one undo restores everything. `merge` is gone. From [@Xxx00xxX33](https://github.com/Xxx00xxX33/claude-switcher).
+- **On Windows, Claude Desktop closes by itself for a switch.** You no longer quit it from the tray icon.
+- **A login changes whole or not at all.** When one file cannot be replaced, because an antivirus holds it for example, everything goes back to how it was. Two Claude Switchers can no longer change something at the same time. The ideas are from [@JittoJoseph](https://github.com/JittoJoseph/claude-switcher).
+- The Go module is `github.com/nyxon-tech/claude-switcher/v4`.
+
+### Fixed
+- Windows PowerShell 5.1 and cmd printed `]11;?[c` at the top of every command.
+- Chat titles can no longer send control codes to the terminal.
+- A switch that worked is no longer reported as failed when the old copy of the login could not be cleared away.
+- An update takes both of its files from the same release.
+- Signing into another saved account inside Claude Desktop no longer blocks switching: that account counts as the one in use, and its login is kept under its own name.
+
+### Compatibility
+- Saved logins, the undo journal and settings from v2 and v3 work unchanged. Running the install line upgrades in place.
+
+## 3.0.2
 
 ### Fixed
 - On Windows, Claude Desktop now keeps its data in `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc` instead of inside its MSIX package, and leaves a `.user-data-left.*` file in the old folder. The app kept using the old folder, so saving a profile stored a stale login and adding an account opened Desktop still signed into the previous one. It now follows Desktop to the new folder.

@@ -9,7 +9,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/term"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/ui"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/ui"
 )
 
 // themeNames are the themes the command line takes; settings.json keeps the first two as
@@ -51,7 +51,7 @@ func (a *app) darkBackground() bool {
 	case "auto", "contrast":
 		in, okIn := a.in.(term.File)
 		out, okOut := a.stdout.(term.File)
-		if a.tty && a.ttyIn && okIn && okOut && !a.flags.json {
+		if a.tty && a.ttyIn && okIn && okOut && !a.flags.json && enableVT(out) {
 			return lipgloss.HasDarkBackground(in, out)
 		}
 	case "light":

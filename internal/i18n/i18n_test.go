@@ -74,6 +74,19 @@ func TestAgo(t *testing.T) {
 	}
 }
 
+func TestClock(t *testing.T) {
+	now := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
+	for in, want := range map[time.Duration]string{
+		4*time.Hour + 5*time.Minute: "16:05",
+		12 * time.Hour:              "00:00",
+		76 * time.Hour:              "Fri 16:00",
+	} {
+		if got := Clock(now.Add(in), now); got != want {
+			t.Errorf("Clock(%v later) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestDate(t *testing.T) {
 	for d, want := range map[time.Time]string{
 		time.Date(2026, 9, 29, 23, 30, 0, 0, time.UTC): "Sep 29, 2026",

@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // setting is one key of config: its name on the command line and in JSON, the values it takes
@@ -36,6 +36,13 @@ var settings = []setting{
 		func(s store.Settings) string { return cmp.Or(s.RTL, "auto") },
 		func(s *store.Settings, v string) { s.RTL = v }},
 	toggle("update-check", "updateCheck", func(s *store.Settings) *bool { return &s.UpdateCheck }),
+	{"window-theme", "windowTheme", []string{"glass", "cards"},
+		func(s store.Settings) string { return s.WindowTheme },
+		func(s *store.Settings, v string) { s.WindowTheme = v }},
+	{"window-look", "windowLook", []string{"auto", "dark", "light"},
+		func(s store.Settings) string { return s.WindowLook },
+		func(s *store.Settings, v string) { s.WindowLook = v }},
+	toggle("window-bring", "windowBring", func(s *store.Settings) *bool { return &s.WindowBring }),
 }
 
 func (a *app) configCommand() *cobra.Command {

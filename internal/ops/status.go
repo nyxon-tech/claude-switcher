@@ -1,22 +1,23 @@
 package ops
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/nyxon-tech/claude-switcher/v3/internal/claude"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/i18n"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/platform"
-	"github.com/nyxon-tech/claude-switcher/v3/internal/store"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/claude"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/i18n"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/platform"
+	"github.com/nyxon-tech/claude-switcher/v4/internal/store"
 )
 
 // Status is the whole picture: which account Desktop uses, the saved profiles and the chat lists.
 type Status struct {
 	Install  platform.Install
 	Account  string // account Desktop is signed into, "" when signed out
-	Current  string // profile in use, "" before the first save; it may not be saved yet (see Add)
+	Current  string // profile in use, see Env.Current; it may not be saved yet (see Add)
 	Running  bool
 	Profiles []Profile
 	Lists    []List
@@ -27,9 +28,33 @@ type Profile struct {
 	Name     string
 	Account  string
 	Saved    time.Time
-	Current  bool // the profile in use
-	SignedIn bool // Desktop is signed into its account right now
-	Chats    int  // chats in its account's lists
+	Current  bool          // the profile in use
+	SignedIn bool          // Desktop is signed into its account right now
+	Chats    int           // chats in its account's lists
+	Limits   []store.Limit // its account's usage limits as they stand now, nil when never seen
+}
+
+// Left says how much of an account's limits is left, such as "18% left · 54% this week", and the
+// least of them in percent. An account that is out says until when instead: "used up until 16:05".
+// The text is empty when nothing is known.
+func Left(limits []store.Limit, now time.Time) (text string, least float64) {
+	least = 100
+	var parts []string
+	var back time.Time
+	for _, l := range limits {
+		if l.Kind != "five_hour" && l.Kind != "seven_day" {
+			continue // a spend limit only some accounts have; the two everybody meets are enough here
+		}
+		least = min(least, l.Left())
+		if l.Left() < 1 && l.Resets.After(back) {
+			back = l.Resets // of two that are used up, the later one decides
+		}
+		parts = append(parts, i18n.T("ops.left."+l.Kind, "n", int(math.Round(l.Left()))))
+	}
+	if !back.IsZero() {
+		return i18n.T("ops.left.until", "time", i18n.Clock(back.Local(), now)), least
+	}
+	return strings.Join(parts, " · "), least
 }
 
 // List is one chat list (an account and organization) as the user sees it.
@@ -56,7 +81,7 @@ func (e *Env) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	s := Status{Install: e.Install, Account: e.live(), Current: e.Vault.Current(), Running: running, Lists: lists}
+	s := Status{Install: e.Install, Account: e.live(), Current: e.Current(), Running: running, Lists: lists}
 	for _, p := range profiles {
 		chats := 0
 		for _, l := range lists {
@@ -68,6 +93,7 @@ func (e *Env) Status() (Status, error) {
 			Name: p.Name, Account: p.Account, Saved: p.Saved, Chats: chats,
 			Current:  p.Name == s.Current,
 			SignedIn: p.Account != "" && p.Account == s.Account,
+			Limits:   e.Vault.Limits(p.Account).At(e.Now()),
 		})
 	}
 	return s, nil

@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/nyxon-tech/claude-switcher/v4/internal/files"
 )
 
 // Settings are the user's choices, kept in settings.json in the vault.
@@ -14,13 +16,16 @@ type Settings struct {
 	RTL         string `json:"rtl"`   // how right-to-left chat titles are drawn: "auto", "app", "terminal" or "off"
 	UpdateCheck bool   `json:"updateCheck"`
 	Onboarded   bool   `json:"onboarded"`
+	WindowTheme string `json:"windowTheme"` // "glass" or "cards"
+	WindowLook  string `json:"windowLook"`  // "auto", "dark" or "light"
+	WindowBring bool   `json:"windowBring"` // a switch from the window takes the last chat along
 
 	other map[string]json.RawMessage // keys another version wrote, kept as they are
 }
 
 // DefaultSettings are the settings before the user changes anything.
 func DefaultSettings() Settings {
-	return Settings{Theme: "auto", RTL: "auto", UpdateCheck: true}
+	return Settings{Theme: "auto", RTL: "auto", UpdateCheck: true, WindowTheme: "glass", WindowLook: "auto", WindowBring: true}
 }
 
 // Settings reads settings.json; missing keys keep their defaults.
@@ -56,10 +61,7 @@ func (v Vault) SaveSettings(s Settings) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(v.Dir, 0o700); err != nil {
-		return err
-	}
-	return os.WriteFile(v.settingsPath(), data, 0o600)
+	return files.Write(v.settingsPath(), data)
 }
 
 func (v Vault) settingsPath() string { return filepath.Join(v.Dir, "settings.json") }

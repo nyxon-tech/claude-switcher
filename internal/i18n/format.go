@@ -75,6 +75,16 @@ func Ago(t, now time.Time) string {
 	return Date(t)
 }
 
+// Clock is t's time of day, with its weekday when it is not within a day of now: "16:05",
+// "Fri 16:05". Like Date it uses t's own location.
+func Clock(t, now time.Time) string {
+	clock := t.Format("15:04")
+	if t.Sub(now).Abs() < 24*time.Hour {
+		return clock
+	}
+	return T("time.weekday_clock", "day", T("weekday."+strconv.Itoa(int(t.Weekday()))), "clock", clock)
+}
+
 // Date is t's calendar date, such as "Sep 29, 2026". It uses t's own location, so pass t.Local()
 // for the user's day. The day and the year go in as text, so T does not group the year's digits.
 func Date(t time.Time) string {

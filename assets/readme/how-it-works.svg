@@ -9,7 +9,7 @@
   <text x="80" y="188" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" letter-spacing="2" fill="#a8b2ff">SIDEBAR</text>
   <text x="80" y="222" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace" font-size="20" fill="#f3f0e8">claude-code-sessions/&lt;account&gt;/*.json</text>
   <text x="640" y="210" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace" font-size="26" fill="#a8b2ff">›</text>
-  <text x="680" y="194" font-size="22" fill="#f3f0e8">Move, copy or merge chats</text>
+  <text x="680" y="194" font-size="22" fill="#f3f0e8">Move, copy or sync chats</text>
   <text x="680" y="224" font-size="19" fill="#aaaec4">Desktop keeps one chat list per account</text>
   <rect x="48" y="264" width="1104" height="96" rx="14" fill="#0e1120" stroke="#303345" stroke-width="1.5"/>
   <text x="80" y="300" font-family="'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace" font-size="16" letter-spacing="2" fill="#a8b2ff">HISTORY</text>

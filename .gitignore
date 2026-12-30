@@ -7,3 +7,8 @@
 /completions/
 /manpages/
 *.exe
+/window/switcher
+/window/pictures/
+/window/.blood/
+/window/claude-switcher
+/window/dist/

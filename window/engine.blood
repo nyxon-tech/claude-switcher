@@ -1,0 +1,129 @@
+/// Everything the window knows and does goes through `claude-switcher`, the tested program that
+/// people also use in a terminal. It answers with finished words (see internal/cli/window.go);
+/// the window never opens one of Claude's files itself.
+namespace switcher
+
+/// The `protocol` of the answers this window understands.
+const PROTOCOL: u64 = 1
+
+@derive(std.Json)
+struct Account {
+    name: str = ""
+    colour: u64 = 0
+    current: bool = false
+    saved: bool = true
+    now: f64 = -1.0
+    week: f64 = -1.0
+    short: str = ""
+    note: str = ""
+    last: str = ""
+    title: str = ""
+}
+
+@derive(std.Json)
+struct ChatList { label: str = "", ref: str = "", colour: u64 = 0, signedIn: bool = false, chats: u64 = 0 }
+
+@derive(std.Json)
+struct Chat {
+    id: str = ""
+    title: str = ""
+    project: str = ""
+    when: str = ""
+    find: str = ""
+    lists: Vec<u64> = []
+    faded: bool = false
+    lost: bool = false
+}
+
+@derive(std.Json)
+struct Change { summary: str = "", when: str = "", undone: bool = false }
+
+/// What `claude-switcher _window` prints.
+@derive(std.Json)
+struct Snapshot {
+    protocol: u64 = 0
+    version: str = ""
+    problem: str = ""
+    running: bool = false
+    signedIn: bool = false
+    accounts: Vec<Account> = []
+    lists: Vec<ChatList> = []
+    chats: Vec<Chat> = []
+    changes: Vec<Change> = []
+    theme: str = "glass"
+    look: str = "auto"
+    bring: bool = true
+    exports: str = ""
+    dark: bool = false
+    still: bool = false
+    solid: bool = false
+}
+
+@derive(std.Json)
+struct Share { name: str = "", amount: str = "", share: f64 = 0.0 }
+
+/// What `claude-switcher _window-usage` prints.
+@derive(std.Json)
+struct Usage {
+    total: str = ""
+    sessions: str = ""
+    days: Vec<Share> = []
+    models: Vec<Share> = []
+    projects: Vec<Share> = []
+}
+
+/// Where the program lies and what every call starts it with.
+struct Engine { program: str, rest: Vec<str> }
+
+/// The program lies beside the window on a Mac, and in the folder above it where the installer
+/// for Windows puts it. Installed any other way, it is on the PATH.
+fn Engine.find() -> Engine needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
+    let program = if std.os.target() is .Windows { "claude-switcher.exe" } else { "claude-switcher" }
+    for near in ["${home()}${program}", "${home()}../${program}"] {
+        if std.sys.Fs.exists(near) catch { std.sys.IoError { .. } => false } { program = near.clone(); break }
+    }
+    // The folders a trial runs on, given to the window as they are given to the program.
+    let rest: Vec<str> = []
+    let args = std.os.args()
+    for i in 0..args.len() {
+        if args[i] == "--data-dir" || args[i] == "--vault-dir" || args[i] == "--projects-dir" {
+            if i + 1 < args.len() { rest.push(args[i].clone()); rest.push(args[i + 1].clone()) }
+        }
+    }
+    Engine { program, rest }
+}
+
+/// The folder the window runs from, with its separator.
+fn home() -> str needs { std.sys.Process } {
+    let me = std.sys.Process.self_path() catch { std.sys.IoError { .. } => "" }
+    let end: u64 = 0
+    for i in 0..me.len { if me.byte(i) == 47 || me.byte(i) == 92 { end = i + 1 } } // "/" and "\\"
+    me[0..end].clone()
+}
+
+/// How a call to the program went: what it printed, or why it refused.
+struct Answer { ok: bool, text: str }
+
+/// Runs the program to its end. It is only ever called on a thread of its own.
+fn Engine.run(e: Engine, args: Vec<str>) -> Answer needs { std.sys.Process } {
+    let cmd = std.sys.command(e.program)
+    for a in args { std.sys.arg(mut cmd, a) }
+    for a in e.rest { std.sys.arg(mut cmd, a) }
+    try {
+        let out = std.sys.Process.run_status(cmd)?
+        let ok = out.status is .Code(0)
+        Answer { ok, text: if ok { out.stdout } else { reason(out.stderr) } }
+    } catch {
+        std.sys.IoError { .. } => Answer { ok: false, text: MISSING.clone() }
+    }
+}
+
+const MISSING: str = "claude-switcher was not found. Install it again."
+
+/// The first line of an error, without the mark the terminal shows before it.
+fn reason(err: str) -> str {
+    let at = err.find("✗") ?? 0
+    let end = err.find_from("\n", at) ?? err.len
+    let from = if err.starts_with("✗") || at > 0 { at + "✗".len } else { 0 }
+    err[from..end].trim()
+}
